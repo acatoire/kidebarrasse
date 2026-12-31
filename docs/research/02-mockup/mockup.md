@@ -15,12 +15,16 @@ The clickable version is private for now. These are its four screens.
 ## Changed after the first look
 
 The first version hid the euros on the shared screen until the child typed their code. Seen on the mockup, Axel preferred
-to have both flasks there (2026-12-31).
+to have both flasks there (2026-12-31). The coins were first drawn face on, one per euro, which stopped at about 40 €.
+They are now stacked and seen from the edge, so that the flask can go up to 500 €: a PlayStation, a Switch, a Steam Deck.
 
 ## Choices to confirm
 
-- **One marble is one goBille, one coin is one euro.** Children can count them. A flask holds a little over 40: above
-  that, a marble has to be worth more, or the flask has to change size.
+- **One marble is one goBille**, so that children can count them. A flask holds a little over 40: above that, a marble
+  has to be worth more, or the flask has to change size.
+- **The scale of the coins follows the child's biggest wish.** Up to 100 € a coin is worth 1 €, up to 200 € it is worth
+  2 €, and up to 500 € it is worth 5 €. The value is written next to the flask. With one scale for everyone, the 22 € of
+  a small child would hardly show.
 - **The real bank is under water, the simulator is on the beach.** The background alone says whether it is for real.
 - **In both charts, gold is the child's money and blue is the interest.** Blue helps when saving, and is what goes over
   the price when borrowing.

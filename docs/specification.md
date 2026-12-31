@@ -176,13 +176,15 @@ For each child, two flasks side by side:
 
 - one fills with **goBilles**. Along its side, marks show the rewards at the height of their price, and a mark lights up
   when the child can afford it;
-- one fills with **pirate coins**, the pocket money. Its marks are what the child wants to buy.
+- one fills with **pirate coins**, the pocket money. Its marks are what the child wants to buy. The coins are stacked and
+  seen from the edge, so that the flask can go up to 500 €: a PlayStation, a Switch, a Steam Deck.
 
 Next to them: the goals of the week, what is waiting for an answer, the savings chest, and the timer when one is running.
 
 **(proposal)**
 
-- The top of a flask is the reward the child is aiming for, so that the level always moves in a way they can see.
+- The scale of a flask follows the biggest thing the child is aiming for, so that the level always moves in a way they can
+  see. A coin is worth 1, 2 or 5 €, and the value is written next to the flask.
 - The number is always written next to the flask, and each mark has a picture: a child who cannot read yet understands it.
 
 ### The others
