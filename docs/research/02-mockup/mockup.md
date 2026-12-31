@@ -1,0 +1,40 @@
+# Mockup of the dashboard
+
+Made on 2026-12-31 to judge the look and the main gestures before writing code. It is a clickable drawing, with made-up
+children: nothing in it is meant to be reused as code.
+
+The clickable version is private for now. These are its four screens.
+
+| Screen | What it tries |
+|---|---|
+| Shared screen | One flask of goBilles per child, the goals of the week, closed chests, a timer, and the code that opens a page |
+| Child's page | Both flasks with their marks, "I did it", "I would like…", and the savings chest |
+| Simulator | Three settings, and two charts side by side: saving and borrowing |
+| Parent's phone | Answering what is waiting, and ticking a chore in two taps |
+
+## Choices to confirm
+
+- **One marble is one goBille, one coin is one euro.** Children can count them. A flask holds about 45: above that, a
+  marble has to be worth more, or the flask has to change size.
+- **The real bank is under water, the simulator is on the beach.** The background alone says whether it is for real.
+- **In both charts, gold is the child's money and blue is the interest.** Blue helps when saving, and is what goes over
+  the price when borrowing.
+- **Larger circles in the goals** mark the steps that give a bonus.
+
+## Screens
+
+### Shared screen
+
+![Three children side by side, each with a flask of goBilles, their goals and a chest](shared-screen.png)
+
+### Child's page
+
+![The page of one child: two flasks, the savings chest, chores and rewards](child-page.png)
+
+### Simulator
+
+![Two charts for the same 60 euro purchase: saving takes 11 months, borrowing costs 9.31 euros](simulator.png)
+
+### Parent's phone
+
+![Three answers to give, and four chores to tick](parent-phone.png)

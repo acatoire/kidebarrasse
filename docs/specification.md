@@ -23,6 +23,8 @@ screen: if it takes longer, the app will not last a month.
   tablet or phone).
 - On a shared screen, a child touches their avatar and types a short code, so that a brother or sister does not answer
   for them.
+- **A shared screen shows the goBilles of every child, never their euros.** Those appear once the child has typed their
+  code, on their own page: brothers and sisters compare, and guests look.
 - An adult can unlink a device at any time **(proposal)**.
 
 ## 3. Chores
@@ -262,8 +264,6 @@ e-mail address in the code. Checks run on GitHub's own machines, never on a pers
 
 ## 14. Open questions
 
-- On a shared screen, does everyone see each child's **euros**, or only the goBilles? Brothers and sisters compare, and
-  so do guests.
 - Should **seeing friends** be for sale at all? One option: ordinary visits stay free, and only the extra ride or the
   sleepover has a price.
 - Which **families** try it first, with children of what ages?
