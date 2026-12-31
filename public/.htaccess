@@ -1,0 +1,31 @@
+# Copied to dist/ by the build. OVH's Apache reads it.
+RewriteEngine On
+
+# Certificate renewal must reach its file whatever the address
+RewriteRule ^\.well-known/ - [L]
+
+# https only. 302, not 301: browsers never forget a 301, even a wrong one.
+# Both conditions: if the hosting ever reports one of them wrongly on https, no endless redirect
+RewriteCond %{SERVER_PORT} ^80$
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=302,L]
+
+# The pages exist in the app only: any address that is not a file opens it
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_URI} !^/assets/
+RewriteRule ^ /index.html [L]
+
+<IfModule mod_headers.c>
+  # These keep their name from one version to the next: ask the server each time
+  <FilesMatch "^(index\.html|sw\.js|registerSW\.js|manifest\.webmanifest)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+
+  # The address of an invite is its secret: other sites get the name of this one, never the whole address. Google needs
+  # the name to accept the key of the app from here only
+  Header always set Referrer-Policy "strict-origin"
+  # No other site shows the app inside its own pages
+  Header always set X-Frame-Options "DENY"
+  Header always set X-Content-Type-Options "nosniff"
+</IfModule>

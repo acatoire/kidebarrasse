@@ -7,7 +7,8 @@ is kept next to it, like in a small family bank. The name is "Qui débarrasse ?"
 - **Status**: the first version is written. It can be tried with a made-up family. Nothing is online yet: accounts work on
   the emulators only.
 - **Run locally**: Node 24, then `npm install` and `npm run dev` (http://localhost:5173).
-- **Deployed**: not deployed.
+- **Deployed**: not yet. It will be at https://kidebarrasse.gobisoft.fr, on the OVH hosting shared by the gobisoft.fr sites:
+  see [Deploy](#deploy).
 
 ## How it works
 
@@ -62,6 +63,24 @@ The stack is Vue 3, Vite, TypeScript and Firebase: see [the stack note](docs/res
   each on its day, and only once (`src/money/dues.ts`).
 - **Personal data**: the privacy page (`src/views/PrivacyView.vue`) says what is kept, who sees it and for how long. It has
   to stay true: change it with the code.
+
+## Deploy
+
+Every push to `main` runs the checks, then publishes `dist/` over SFTP in the folder `www/kidebarrasse`
+(`.github/workflows/web-deploy.yml`, `tools/deploy-sftp.py`). To see what would change, start "Deploy website" by hand with
+`dry_run`, or from another branch.
+
+To put it online, once:
+
+1. **OVH**: add the multisite `kidebarrasse.gobisoft.fr`, folder `www/kidebarrasse`, with SSL. The folder is created by the
+   first deployment.
+2. **Firebase**: turn on the sign-in with Google and the anonymous one (for the linked devices), and add
+   `kidebarrasse.gobisoft.fr` to the authorized domains.
+3. **Access rules and indexes**: `npx firebase-tools@16.0.1 deploy --only firestore`. To run again whenever they change,
+   before the site.
+4. **GitHub**, secrets: `FTP_USER`, `FTP_PASSWORD`, `SFTP_HOST`, `SFTP_KNOWN_HOSTS`, and the three of `.env.example`.
+5. Start "Deploy website" by hand on `main` with `first`: the script otherwise refuses a folder without a site.
+6. Set the repository variable `DEPLOY` to `true`: from then on, `main` is published.
 
 ## Documents
 

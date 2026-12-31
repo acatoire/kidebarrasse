@@ -1,0 +1,58 @@
+name: Deploy website
+
+# Every push to main publishes the site on the web hosting, once the repository variable DEPLOY is "true". Started by hand
+# from another branch, it only says what would change.
+#
+# The logs of a public repository are public: what should not be read there is in the secrets, which are hidden in them.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only say what would change
+        type: boolean
+        default: false
+      first:
+        description: First deployment, the folder is still empty
+        type: boolean
+        default: false
+
+concurrency:
+  group: web-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy
+    if: vars.DEPLOY == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Check and build
+        run: npm run check
+        env:
+          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+          VITE_CONTACT_NAME: ${{ secrets.VITE_CONTACT_NAME }}
+          VITE_CONTACT_EMAIL: ${{ secrets.VITE_CONTACT_EMAIL }}
+      - name: Publish over SFTP
+        run: >-
+          python3 tools/deploy-sftp.py dist www/kidebarrasse
+          ${{ (inputs.dry_run || github.ref != 'refs/heads/main') && '--dry-run' || '' }}
+          ${{ inputs.first && '--first' || '' }}
+        env:
+          SFTP_HOST: ${{ secrets.SFTP_HOST }}
+          # The public key of the server: the job stops if another one answers. If it changes: ssh-keyscan <host>
+          SFTP_KNOWN_HOSTS: ${{ secrets.SFTP_KNOWN_HOSTS }}
+          SFTP_USER: ${{ secrets.FTP_USER }}
+          SFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
