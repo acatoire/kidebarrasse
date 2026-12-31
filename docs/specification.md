@@ -128,12 +128,14 @@ Two settings for each child's chest, which work together:
 - **A monthly rate**, chosen by the adults, who pay the interest themselves. The default is 0 %.
 - **A fixed part of each payment** of pocket money, which goes into the chest on its own. The default is nothing.
 
+**The interest has a limit in euros per month**, set with the rate. A child only notices a generous rate, and a generous
+rate runs away: at 2 % a month, a chest of 500 € costs the parents 10 € a month, and at 5 %, 100 € become 180 € in a year.
+The app shows the adult what a rate may cost before they accept it.
+
 **(proposal)**
 
 - Interest is added once a month, on what stayed in the chest for the whole month. It goes into the chest, so it earns
   interest too.
-- **A limit in euros per month.** A child only notices a generous rate, and a generous rate runs away: at 5 % a month,
-  100 € become 180 € in a year. The app shows the adult what a rate may cost before they accept it.
 - The app says that a real bank pays far less, and counts by the year. Otherwise the child learns a wrong order of
   magnitude.
 
