@@ -119,6 +119,35 @@ the child.
   adult opens the chest when the goal is reached, or before if the child changes their mind **(proposal)**.
 - The balance never goes below zero **(proposal)**.
 
+### Interest on savings
+
+The adults choose a **monthly rate** for each child's chest, and pay the interest themselves. The default is 0 %.
+
+**(proposal)**
+
+- Interest is added once a month, on what stayed in the chest for the whole month. It goes into the chest, so it earns
+  interest too.
+- **A limit in euros per month.** A child only notices a generous rate, and a generous rate runs away: at 5 % a month,
+  100 € become 180 € in a year. The app shows the adult what a rate may cost before they accept it.
+- The app says that a real bank pays far less, and counts by the year. Otherwise the child learns a wrong order of
+  magnitude.
+- A fixed part of each payment can go into the chest on its own.
+
+### The forecast chart
+
+One clear chart answers "when will I have enough?": the chest month by month, up to the price of what the child is
+saving for, with the date it is reached. What the child put in and the interest have two colours, so that the interest
+can be seen growing. Moving the monthly amount moves the date.
+
+With loans (see [section 13](#13-first-version-and-later)), the same chart compares waiting and borrowing. For something
+at 30 €, with 5 € a month and a rate of 2 % a month:
+
+| | Has it | Pays | Interest |
+|---|---|---|---|
+| Saves | after 6 months | 30 € | earns 1.54 € |
+| Borrows at 0 % | today | 30 €, over 6 months | nothing |
+| Borrows at 2 % | today | 32.28 €, over 7 months | costs 2.28 € |
+
 ## 8. Screens
 
 ### The dashboard
@@ -143,7 +172,8 @@ Next to them: the goals of the week, what is waiting for an answer, the savings 
 | Home | Adult | What is waiting, and ticking a chore in two taps |
 | Child's page | Everyone | The dashboard of one child, with "I did it" and "I would like…" |
 | Child mode | Child, on a parent's phone | The child's page, without settings or confirmation. Leaving it asks for the adult's code |
-| Bank | Adult | Pocket money, other lines, savings, history |
+| Bank | Adult | Pocket money, other lines, savings and their rate, history |
+| Forecast | Everyone | The chart of one child: when the goal is reached, and what interest adds |
 | Catalogue | Adult | Chores, goals, rewards and prices: pick, change, add |
 | Settings | Adult | Children, adults, devices, currency, notifications |
 
@@ -196,7 +226,7 @@ e-mail address in the code. Checks run on GitHub's own machines, never on a pers
 
 1. Family, children, base catalogue, goals and goBilles, on the parents' phones.
 2. The shop, the requests and the timer.
-3. Pocket money and savings.
+3. Pocket money, savings with their rate, and the forecast chart.
 4. The dashboard, on linked devices.
 5. Notifications.
 
@@ -204,8 +234,9 @@ e-mail address in the code. Checks run on GitHub's own machines, never on a pers
 
 - **Ideas from other families**: see [section 6](#6-the-catalogue).
 - **Loans, in euros**: asked for by the child, accepted by an adult, paid back from each payment by a share fixed at the
-  start, so that the child always receives something. One at a time, up to about three months of pocket money, without
-  interest.
+  start, so that the child always receives something. One at a time, up to about three months of pocket money. The adult
+  chooses a rate of 0 % or a small cost, to learn what borrowing means. Before accepting, the child sees the total to pay
+  back in euros and the chart: what is left month by month, and what the loan costs.
 - **Unlocking a console** on its own when an adult accepts the reward, starting with Nintendo. To check first: whether
   Nintendo offers a supported way to do it.
 - **Rewards that need no answer**, once a console can be unlocked.
@@ -218,4 +249,5 @@ e-mail address in the code. Checks run on GitHub's own machines, never on a pers
   sleepover has a price.
 - Which **families** try it first, with children of what ages?
 - Who reads the names typed by families before they are shared?
+- Which **rates** should the app suggest, for savings and for loans?
 - Is the **name** free?
