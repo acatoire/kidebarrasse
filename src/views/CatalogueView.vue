@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 
+import AppIcon from '@/components/AppIcon.vue'
 import ItemForm, { type Item } from '@/components/ItemForm.vue'
 import SeaHeader from '@/components/SeaHeader.vue'
 import { baseChores, baseRewards } from '@/family/catalogue'
@@ -124,19 +125,21 @@ const isNew = computed(() => !mine.value.some(({ id }) => id === editing.value?.
           <span><strong>{{ item.name }}</strong><small>{{ describe(item) }}</small></span>
           <button
             type="button"
-            class="outline"
+            class="outline icon"
             :aria-label="`Changer : ${item.name}`"
+            title="Changer"
             @click="editing = item"
           >
-            Changer
+            <AppIcon name="edit" />
           </button>
           <button
             type="button"
-            class="outline"
+            class="outline icon"
             :aria-label="`Retirer : ${item.name}`"
+            title="Retirer"
             @click="save({ ...item, active: false })"
           >
-            Retirer
+            <AppIcon name="remove" />
           </button>
         </div>
       </template>
@@ -154,11 +157,12 @@ const isNew = computed(() => !mine.value.some(({ id }) => id === editing.value?.
           <span><strong>{{ item.name }}</strong><small>{{ describe(item) }}</small></span>
           <button
             type="button"
-            class="button"
+            class="button icon"
             :aria-label="`Ajouter : ${item.name}`"
+            title="Ajouter"
             @click="save({ ...item, active: true })"
           >
-            Ajouter
+            <AppIcon name="add" />
           </button>
         </div>
       </details>
@@ -169,21 +173,25 @@ const isNew = computed(() => !mine.value.some(({ id }) => id === editing.value?.
 <style scoped>
 .item {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-  padding-block: 0.6rem;
+  gap: 0.4rem;
+  padding-block: 0.35rem;
   border-top: 2px solid #cfe3e3;
 }
 
 .item span {
-  flex: 1 1 11rem;
+  flex: 1;
   min-width: 0;
 }
 
-.item button {
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
   min-height: 2.75rem;
-  padding-inline: 0.9rem;
+  padding: 0;
+  border-radius: 50%;
 }
 
 small {

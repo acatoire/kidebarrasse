@@ -5,10 +5,10 @@ import { RouterLink } from 'vue-router'
 import router from '@/router'
 import { adult, forChildren, isLent, leaveDemo, openFamily, session, takeBack } from '@/session'
 
+import AppIcon, { type IconName } from './AppIcon.vue'
 import CodePad from './CodePad.vue'
-import NavIcon, { type NavPage } from './NavIcon.vue'
 
-const PAGES: { page: NavPage; name: string; short?: string }[] = [
+const PAGES: { page: IconName; name: string; short?: string }[] = [
   { page: 'parent', name: 'Parent' },
   { page: 'dashboard', name: 'Écran commun', short: 'Écran' },
   { page: 'pot', name: 'Cagnotte' },
@@ -65,7 +65,7 @@ function check(code: string) {
         :to="{ name: page }"
         :aria-label="name"
       >
-        <NavIcon :page="page" />
+        <AppIcon :name="page" />
         <span class="long">{{ name }}</span>
         <span class="short">{{ short ?? name }}</span>
       </RouterLink>
