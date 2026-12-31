@@ -22,6 +22,13 @@ it('opens the made-up family, and leaves its page when it goes away', async () =
   expect(router.currentRoute.value.name).toBe('home')
 })
 
+it('opens the made-up family from its link', async () => {
+  await router.push('/essai')
+  await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('parent'))
+  await leaveDemo()
+  await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('home'))
+})
+
 it('sends an unknown address to the home page', async () => {
   await router.push('/nulle-part')
   expect(router.currentRoute.value.name).toBe('home')

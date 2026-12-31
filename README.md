@@ -27,7 +27,7 @@ The whole family can also be shown on a shared screen: an old tablet, or the com
 ## Work on it
 
 - `npm run check` runs everything a pull request must pass: format, lint, types, tests, build.
-- **Try it**: the home page opens a made-up family (`src/demo/`), kept in memory. What is ticked on the parent's phone
+- **Try it**: https://kidebarrasse.gobisoft.fr/essai opens a made-up family (`src/demo/`) without an account, kept in memory. What is ticked on the parent's phone
   (`/parent`) shows on the shared screen (`/tableau-de-bord`), and reloading the page forgets it all.
 - **Where things are**: the rules of the game are plain functions in `src/family/rules.ts`, those of the money in
   `src/money/`. The screens only know the interface `FamilyStore` (`src/family/types.ts`): `src/demo/` is one version of it,

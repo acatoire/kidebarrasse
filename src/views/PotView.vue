@@ -226,6 +226,7 @@ main {
 }
 
 .column {
+  container-type: inline-size;
   display: flex;
   flex: 1 1 26rem;
   flex-direction: column;
@@ -237,8 +238,8 @@ main {
   flex: none;
 }
 
-/* The star of this page, where there is room */
-@media (width >= 48rem) {
+/* The star of this page, where its names still have room */
+@container (width >= 33rem) {
   .flask {
     zoom: 1.35;
   }
