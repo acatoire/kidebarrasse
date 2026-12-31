@@ -77,6 +77,12 @@ const router = createRouter({
       meta: { needs: 'parent' },
     },
     {
+      path: '/catalogue/prix',
+      name: 'prices',
+      component: () => import('@/views/PricesView.vue'),
+      meta: { needs: 'parent' },
+    },
+    {
       path: '/reglages',
       name: 'settings',
       component: () => import('@/views/SettingsView.vue'),

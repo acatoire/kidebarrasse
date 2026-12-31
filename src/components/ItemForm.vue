@@ -1,13 +1,7 @@
-<script lang="ts">
-import type { Chore, Reward } from '@/family/types'
-
-/** A line of the catalogue. */
-export type Item = Chore | (Reward & { kind: 'reward' })
-</script>
-
 <script setup lang="ts">
 import { ref, toRaw } from 'vue'
 
+import type { Item } from '@/family/items'
 import type { Child, Step } from '@/family/types'
 
 const { item, children } = defineProps<{ item: Item; children: Child[] }>()

@@ -213,6 +213,43 @@ it('adds a line of the base catalogue, and takes one out', async () => {
   expect(child.text()).not.toContain('Soirée pyjama')
 })
 
+it('compares the prices, changes one and adds an idea', async () => {
+  const { show } = await start()
+  const { screen, tap } = await show(import('../PricesView.vue'))
+  const names = () => screen.findAll('li .bar').map((line) => line.text())
+  const line = (name: string) => screen.get(`li [aria-label^="${name} : "]`)
+  // Ideas included, the cheapest first
+  expect(names()).toHaveLength(23)
+  expect(names().at(-1)).toBe('Aller au bowling')
+
+  await line('Soirée pyjama').trigger('click')
+  expect(line('Aller au bowling').text()).toContain('+5')
+  expect(line('Choisir le film').text()).toContain('−35')
+  await screen.get('[aria-label="Prix"]').setValue('50')
+  expect(names().at(-1)).toBe('Soirée pyjama')
+  await tap('Enregistrer')
+
+  await line('Camper dans le salon').trigger('click')
+  await tap('Ajouter')
+  await screen.get('input[type="checkbox"]').setValue(false)
+  expect(names()).toHaveLength(7)
+  expect(names()).toContain('Camper dans le salon')
+  expect(line('Soirée pyjama').attributes('aria-label')).toBe('Soirée pyjama : 50')
+})
+
+it('keeps the full bonus of a goal above the small one', async () => {
+  const { show } = await start()
+  const { screen, tap } = await show(import('../PricesView.vue'))
+  await tap('Au quotidien')
+  // 4, then 10
+  await screen.get('li [aria-label^="Mettre la table"]').trigger('click')
+  await screen.get('[aria-label="Prix"]').setValue('2')
+  await tap('Enregistrer')
+  expect(screen.get('li [aria-label^="Mettre la table"]').text()).toContain('5')
+  const { screen: catalogue } = await show(import('../CatalogueView.vue'))
+  expect(catalogue.text()).toContain('3 fois : +4, 5 fois : +5')
+})
+
 it('says so when a loan never ends', async () => {
   const { show } = await start()
   const { screen, tap } = await show(import('../SimulatorView.vue'), { childId: 'lou' })

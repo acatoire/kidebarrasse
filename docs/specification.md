@@ -94,6 +94,9 @@ day or per week.
   new family starts with a short selection already switched on, and picks more from the rest.
 - **Everything can be changed**: an adult edits a name, an icon, a goal, a price or a limit, switches off what the family
   does not use, and adds their own chores and rewards.
+- **All the prices on one screen**: the rewards, the goals or the extras, the cheapest first, each with a bar as long as its
+  price, and the ideas of the base catalogue among them. Touching a line shows how far each other one is from it; its price
+  can then be changed, and the line moves to its new place at once.
 - **Changing a price** counts from then on: what was already earned or asked for keeps its price **(proposal)**.
 
 ### Ideas from other families
@@ -215,6 +218,7 @@ Next to them: the goals of the week, what is waiting for an answer, the savings 
 | Bank | Adult | Pocket money, other lines, savings and their rate, history |
 | Simulator | Everyone | Playing with savings and loans, with made-up amounts and rates |
 | Catalogue | Adult | Chores, goals, rewards and prices: pick, change, add |
+| Prices | Adult | All the prices of one kind on one screen, to compare them, change one, or add an idea at the right price |
 | Settings | Adult | Children, adults, devices, currency, notifications |
 
 ## 9. Look

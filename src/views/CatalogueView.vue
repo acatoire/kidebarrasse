@@ -1,18 +1,17 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 
 import AppIcon from '@/components/AppIcon.vue'
-import ItemForm, { type Item } from '@/components/ItemForm.vue'
+import ItemForm from '@/components/ItemForm.vue'
 import SeaHeader from '@/components/SeaHeader.vue'
-import { baseChores, baseRewards } from '@/family/catalogue'
+import { itemsOf, saveItem, type Item, type Kind } from '@/family/items'
 import { crowded } from '@/family/rules'
-import type { Chore, Reward } from '@/family/types'
 import { useFamily, useStore } from '@/session'
 
 const store = useStore()
 const family = await useFamily()
 
-type Kind = Item['kind']
 const KINDS: Record<Kind, { title: string; about: string; add: string }> = {
   daily: {
     title: 'Au quotidien',
@@ -31,25 +30,15 @@ const KINDS: Record<Kind, { title: string; about: string; add: string }> = {
   },
 }
 
-const asItem = (it: Chore | Reward): Item => ('kind' in it ? it : { ...it, kind: 'reward' })
-const mine = computed(() => [...family.value.chores, ...family.value.rewards].map(asItem))
-const base = computed(() => {
-  const known = new Set(mine.value.map(({ id }) => id))
-  return [...baseChores(family.value.children.map(({ id }) => id)), ...baseRewards()]
-    .map(asItem)
-    .filter(({ id }) => !known.has(id))
-})
-
-const price = (item: Item) => (item.kind === 'daily' ? (item.steps.at(-1)?.bonus ?? 0) : item.price)
+const items = computed(() => itemsOf(family.value))
 const sections = computed(() =>
   (Object.keys(KINDS) as Kind[]).map((kind) => {
-    const of = (items: Item[]) =>
-      items.filter((item) => item.kind === kind).sort((a, b) => price(a) - price(b))
+    const some = items.value.filter((item) => item.kind === kind)
     return {
       kind,
       ...KINDS[kind],
-      on: of(mine.value.filter(({ active }) => active)),
-      off: of([...mine.value.filter(({ active }) => !active), ...base.value]),
+      on: some.filter(({ active }) => active),
+      off: some.filter(({ active }) => !active),
     }
   }),
 )
@@ -69,10 +58,7 @@ const message = ref('')
 async function save(item: Item) {
   message.value = ''
   try {
-    if (item.kind === 'reward') {
-      const { id, name, active, price: cost, minutes, limit } = item
-      await store.saveReward({ id, name, active, price: cost, minutes, limit })
-    } else await store.saveChore(item)
+    await saveItem(store, item)
     editing.value = null
   } catch {
     message.value = "Ça n'a pas marché. Vérifie ta connexion, puis réessaie."
@@ -94,7 +80,7 @@ function invent(kind: Kind) {
     reward: { ...common, kind: 'reward' as const, price: 10, minutes: null, limit: null },
   }[kind]
 }
-const isNew = computed(() => !mine.value.some(({ id }) => id === editing.value?.id))
+const isNew = computed(() => !items.value.some(({ id }) => id === editing.value?.id))
 </script>
 
 <template>
@@ -103,6 +89,7 @@ const isNew = computed(() => !mine.value.some(({ id }) => id === editing.value?.
   </SeaHeader>
   <main class="page">
     <p v-if="message" class="message" role="alert">{{ message }}</p>
+    <RouterLink class="button" :to="{ name: 'prices' }">Comparer tous les prix</RouterLink>
     <section v-if="crowded(family).length" class="panel warning" aria-label="Attention">
       <p v-for="{ chore, needed } in crowded(family)" :key="chore.id">
         <strong>{{ chore.name }}</strong> : il faudrait {{ needed }} occasions pour que chacun
