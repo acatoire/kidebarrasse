@@ -45,7 +45,7 @@ function check(code: string) {
     </div>
     <RouterLink :to="{ name: 'parent' }">Parent</RouterLink>
     <RouterLink :to="{ name: 'dashboard' }" aria-label="Écran commun"
-      >Écran<span class="more"> commun</span></RouterLink
+      >Écran<span class="more">&nbsp;commun</span></RouterLink
     >
     <RouterLink :to="{ name: 'pot' }">Cagnotte</RouterLink>
     <RouterLink :to="{ name: 'bank' }">Banque</RouterLink>
