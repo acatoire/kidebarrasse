@@ -6,6 +6,9 @@ const port = Number(process.env.E2E_PORT)
 export default defineConfig({
   testDir: 'e2e',
   forbidOnly: true,
+  // Each test has its own accounts
+  fullyParallel: true,
+  workers: 3,
   reporter: 'list',
   timeout: 45_000,
   use: {

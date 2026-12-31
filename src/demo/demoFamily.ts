@@ -1,97 +1,30 @@
-import { accept, ask, refuse, report, tick } from '@/family/rules'
-import type { Family, FamilyStore } from '@/family/types'
-import { dayOf, weekOf } from '@/family/week'
+import { baseChores, starterRewards } from '@/family/catalogue'
+import {
+  accept,
+  addLine,
+  find,
+  isPossible,
+  newRequest,
+  NOTHING,
+  plus,
+  balanceOf,
+  refuse,
+  report,
+  tick,
+  type Book,
+} from '@/family/rules'
+import type { Amounts, Family, FamilyStore, Pocket } from '@/family/types'
+import { addDays, addMonths, dayOf, monthOf, weekOf } from '@/family/week'
+import { newPocket, nextDue } from '@/money/dues'
 
+const PARENT = { id: 'demo-parent', firstName: 'Camille' }
 const euros = (amount: number) => amount * 100
 
-/** What a new family finds, in short: see docs/catalogue.md. */
-const START: Family = {
-  children: [
-    { id: 'sacha', firstName: 'Sacha', animal: 'octopus' },
-    { id: 'lou', firstName: 'Lou', animal: 'whale' },
-    { id: 'noe', firstName: 'Noé', animal: 'crab' },
-  ],
-  chores: [
-    {
-      kind: 'daily',
-      id: 'set-table',
-      name: 'Mettre la table',
-      childIds: ['sacha', 'lou'],
-      steps: [
-        { times: 3, bonus: 4 },
-        { times: 5, bonus: 10 },
-      ],
-    },
-    {
-      kind: 'daily',
-      id: 'clear-table',
-      name: 'Débarrasser la table',
-      childIds: ['sacha', 'lou', 'noe'],
-      steps: [
-        { times: 3, bonus: 4 },
-        { times: 5, bonus: 10 },
-      ],
-    },
-    {
-      kind: 'daily',
-      id: 'plants',
-      name: 'Arroser les plantes',
-      childIds: ['noe'],
-      steps: [
-        { times: 1, bonus: 2 },
-        { times: 2, bonus: 4 },
-      ],
-    },
-    {
-      kind: 'daily',
-      id: 'bed',
-      name: 'Faire son lit',
-      childIds: ['sacha', 'lou', 'noe'],
-      steps: [
-        { times: 3, bonus: 2 },
-        { times: 5, bonus: 5 },
-      ],
-    },
-    { kind: 'extra', id: 'dishwasher', name: 'Vider le lave-vaisselle', price: 3 },
-    { kind: 'extra', id: 'vacuum', name: "Passer l'aspirateur", price: 5 },
-    { kind: 'extra', id: 'car', name: 'Laver la voiture', price: 15 },
-  ],
-  rewards: [
-    { id: 'screen', name: "30 min d'écran", price: 5 },
-    { id: 'dinner', name: 'Choisir le dîner', price: 8 },
-    { id: 'console', name: '1 h de console', price: 10 },
-    { id: 'pool', name: 'Piscine', price: 25 },
-    { id: 'pyjama', name: 'Soirée pyjama', price: 40 },
-  ],
-  reports: [],
-  requests: [],
-  pauses: [],
-  goBilles: [
-    { id: 'before:sacha', childId: 'sacha', amount: 28, reason: 'Semaines passées' },
-    { id: 'before:lou', childId: 'lou', amount: 4, reason: 'Semaines passées' },
-    { id: 'before:noe', childId: 'noe', amount: 21, reason: 'Semaines passées' },
-  ],
-  euros: [
-    { id: 'money:sacha', childId: 'sacha', amount: euros(185), reason: 'Argent de poche' },
-    { id: 'money:lou', childId: 'lou', amount: euros(22), reason: 'Argent de poche' },
-    { id: 'money:noe', childId: 'noe', amount: euros(320), reason: 'Argent de poche' },
-  ],
-  wishes: [
-    { childId: 'sacha', name: 'Casque', price: euros(30) },
-    { childId: 'sacha', name: 'Skate', price: euros(130) },
-    { childId: 'sacha', name: 'PlayStation', price: euros(500) },
-    { childId: 'lou', name: 'Puzzle', price: euros(18) },
-    { childId: 'lou', name: 'Ballon', price: euros(40) },
-    { childId: 'lou', name: 'Rollers', price: euros(90) },
-    { childId: 'noe', name: 'Sac à dos', price: euros(35) },
-    { childId: 'noe', name: 'Montre', price: euros(140) },
-    { childId: 'noe', name: 'Steam Deck', price: euros(450) },
-  ],
-  chests: [
-    { childId: 'sacha', name: 'Vélo', price: euros(250), saved: euros(90) },
-    { childId: 'lou', name: 'Trottinette', price: euros(60), saved: euros(12) },
-    { childId: 'noe', name: 'Guitare', price: euros(80), saved: euros(60) },
-  ],
+/** What each child had before this week, in goBilles, euros and savings. */
+const BEFORE: Record<string, [number, number, number]> = {
+  sacha: [28, 185, 90],
+  lou: [4, 22, 12],
+  noe: [21, 320, 60],
 }
 
 /** What was already done this week: child, chore, how many times. */
@@ -107,41 +40,184 @@ const DONE = [
   ['noe', 'bed', 1],
 ] as const
 
+function pocketsOf(today: string): Record<string, Pocket> {
+  const start = newPocket(today)
+  const wish = (name: string, price: number) => ({ name, price: euros(price) })
+  // The next payment is still to come: nothing falls while someone tries the app
+  const nextPay = addMonths(monthOf(today), 1)
+  const monthly = { ...start, nextPay, payDay: 1 }
+  return {
+    sacha: {
+      ...monthly,
+      amount: euros(20),
+      toChest: euros(10),
+      rate: 2,
+      goal: wish('Vélo', 250),
+      wishes: [wish('Casque', 30), wish('Skate', 130), wish('PlayStation', 500)],
+    },
+    lou: {
+      ...start,
+      amount: euros(2),
+      pace: 'week',
+      nextPay: addDays(weekOf(today), 7),
+      goal: wish('Trottinette', 60),
+      wishes: [wish('Puzzle', 18), wish('Ballon', 40), wish('Rollers', 90)],
+    },
+    noe: {
+      ...monthly,
+      amount: euros(25),
+      toChest: euros(5),
+      rate: 1,
+      goal: wish('Guitare', 80),
+      wishes: [wish('Sac à dos', 35), wish('Montre', 140), wish('Steam Deck', 450)],
+    },
+  }
+}
+
+function createBook(today: string, newId: () => string): Book {
+  const all = ['sacha', 'lou', 'noe']
+  const who: Record<string, string[]> = { 'set-table': ['sacha', 'lou'], plants: ['noe'] }
+  const offered = ['set-table', 'clear-table', 'plants', 'bed', 'dishwasher', 'vacuum', 'car']
+  let book: Book = {
+    name: 'Famille inventée',
+    currency: 'goBilles',
+    children: [
+      { id: 'sacha', firstName: 'Sacha', animal: 'octopus', code: '123' },
+      { id: 'lou', firstName: 'Lou', animal: 'whale', code: '' },
+      { id: 'noe', firstName: 'Noé', animal: 'crab', code: '' },
+    ],
+    chores: baseChores(all)
+      .filter(({ id }) => offered.includes(id))
+      .map((chore) =>
+        chore.kind === 'daily' ? { ...chore, childIds: who[chore.id] ?? all } : chore,
+      ),
+    rewards: starterRewards(),
+    reports: [],
+    requests: [],
+    pauses: [],
+    balances: {},
+    pockets: pocketsOf(today),
+    adults: [PARENT],
+    devices: [],
+    lines: [],
+  }
+  const monday = weekOf(today)
+  const by = PARENT.id
+  for (const [childId, [goBilles, money, savings]] of Object.entries(BEFORE)) {
+    book = addLine(book, {
+      id: `before:${childId}`,
+      childId,
+      goBilles,
+      euros: euros(money),
+      savings: euros(savings),
+      reason: 'Avant',
+      day: addDays(monday, -7),
+      by,
+    })
+  }
+  for (const [childId, choreId, times] of DONE) {
+    for (let i = 0; i < times; i++) {
+      book = tick(book, { id: newId(), childId, choreId, day: monday }, by)
+    }
+  }
+  book = report(book, { id: newId(), childId: 'sacha', choreId: 'vacuum', day: today })
+  book = report(book, { id: newId(), childId: 'lou', choreId: 'set-table', day: today })
+  return {
+    ...book,
+    requests: [newRequest(book, newId(), 'noe', 'dinner', today)],
+  }
+}
+
 /** A made-up family, kept in memory: reloading the page forgets everything. */
 export function createDemoFamily(now = () => new Date()): FamilyStore {
   const today = () => dayOf(now())
   let count = 0
   const newId = () => `demo-${count++}`
-  const monday = weekOf(today())
-
-  let family = START
-  for (const [childId, choreId, times] of DONE) {
-    for (let i = 0; i < times; i++) {
-      family = tick(family, { id: newId(), childId, choreId, day: monday })
-    }
-  }
-  family = report(family, { id: newId(), childId: 'sacha', choreId: 'vacuum', day: today() })
-  family = report(family, { id: newId(), childId: 'lou', choreId: 'set-table', day: today() })
-  family = ask(family, newId(), 'noe', 'dinner')
+  const by = PARENT.id
+  let book = createBook(today(), newId)
 
   const listeners = new Set<(family: Family) => void>()
-  async function change(next: (family: Family) => Family): Promise<void> {
-    family = next(family)
-    listeners.forEach((listener) => listener(family))
+  async function change(next: (book: Book) => Book): Promise<void> {
+    book = next(book)
+    listeners.forEach((listener) => listener(book))
   }
+  /** Replaces an item, or adds it. */
+  const put = <T extends { id: string }>(items: T[], item: T): T[] =>
+    items.some(({ id }) => id === item.id)
+      ? items.map((other) => (other.id === item.id ? item : other))
+      : [...items, item]
 
   return {
     watch(onFamily) {
       listeners.add(onFamily)
-      onFamily(family)
+      onFamily(book)
       return () => listeners.delete(onFamily)
     },
     report: (childId, choreId) =>
       change((current) => report(current, { id: newId(), childId, choreId, day: today() })),
-    tick: (childId, choreId) =>
-      change((current) => tick(current, { id: newId(), childId, choreId, day: today() })),
-    accept: (ids) => change((current) => ids.reduce(accept, current)),
+    ask: (childId, rewardId) =>
+      change((current) => ({
+        ...current,
+        requests: [...current.requests, newRequest(current, newId(), childId, rewardId, today())],
+      })),
     refuse: (id) => change((current) => refuse(current, id)),
-    ask: (childId, rewardId) => change((current) => ask(current, newId(), childId, rewardId)),
+    tick: (childId, choreId) =>
+      change((current) => tick(current, { id: newId(), childId, choreId, day: today() }, by)),
+    accept: (ids) =>
+      change((current) => ids.reduce((next, id) => accept(next, id, by, now(), today()), current)),
+    move: (childId, amounts: Partial<Amounts>, reason) =>
+      change((current) => {
+        const line = { ...NOTHING, ...amounts, id: newId(), childId, reason, day: today(), by }
+        if (!isPossible(plus(balanceOf(current, childId), line))) {
+          throw new Error(`Below zero: ${reason}`)
+        }
+        return addLine(current, line)
+      }),
+    history: async (childId) => book.lines.filter((line) => line.childId === childId).reverse(),
+    payDues: () =>
+      change((current) => {
+        let next = current
+        for (const { id: childId } of current.children) {
+          for (;;) {
+            const pocket = next.pockets[childId]
+            const { savings } = balanceOf(next, childId)
+            const moves = next.lines.filter((line) => line.childId === childId)
+            const due = pocket && nextDue(childId, pocket, savings, moves, today())
+            if (!due) break
+            if (due.line) next = addLine(next, { ...due.line, childId, by })
+            next = { ...next, pockets: { ...next.pockets, [childId]: due.pocket } }
+          }
+        }
+        return next
+      }),
+    savePocket: (childId, pocket) =>
+      change((current) => {
+        find(current.children, childId)
+        return { ...current, pockets: { ...current.pockets, [childId]: pocket } }
+      }),
+    saveChore: (chore) => change((current) => ({ ...current, chores: put(current.chores, chore) })),
+    saveReward: (reward) =>
+      change((current) => ({ ...current, rewards: put(current.rewards, reward) })),
+    saveFamily: (changes) =>
+      change((current) => {
+        const kept = new Set(changes.children.map(({ id }) => id))
+        const isKept = ({ childId }: { childId: string }) => kept.has(childId)
+        return {
+          ...current,
+          ...changes,
+          reports: current.reports.filter(isKept),
+          requests: current.requests.filter(isKept),
+          pauses: current.pauses.filter(isKept),
+          lines: current.lines.filter(isKept),
+        }
+      }),
+    pause: (childId, week, paused) =>
+      change((current) => ({
+        ...current,
+        pauses: [
+          ...current.pauses.filter((pause) => pause.childId !== childId || pause.week !== week),
+          ...(paused ? [{ childId, week }] : []),
+        ],
+      })),
   }
 }

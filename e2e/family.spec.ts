@@ -13,6 +13,9 @@ async function signIn(page: Page, name: string) {
   await page.getByRole('button', { name: 'Se connecter avec Google' }).click()
 }
 
+const upToDate = (page: Page) =>
+  expect(page.getByRole('heading', { name: 'Tout est à jour' })).toBeVisible()
+
 async function createFamily(page: Page, name: string, children: string[]) {
   await expect(page.getByRole('heading', { name: 'Nouvelle famille' })).toBeVisible()
   await page.getByLabel('Le nom de la famille').fill(name)
@@ -24,7 +27,34 @@ async function createFamily(page: Page, name: string, children: string[]) {
       .fill(child)
   }
   await page.getByRole('button', { name: 'Créer la famille' }).click()
-  await expect(page.getByRole('heading', { name: 'Tout est à jour' })).toBeVisible()
+  await upToDate(page)
+}
+
+/** An adult with a new family. */
+async function parent(browser: Browser, name: string, family: string, children: string[]) {
+  const page = await person(browser)
+  await page.goto('/')
+  await signIn(page, name)
+  await createFamily(page, family, children)
+  return page
+}
+
+const go = (page: Page, name: string) => page.getByRole('link', { name, exact: true }).click()
+
+async function inviteLink(page: Page): Promise<string> {
+  await go(page, 'Réglages')
+  await page.getByRole('button', { name: 'Inviter un adulte' }).click()
+  return page.getByLabel('Le lien à envoyer').inputValue()
+}
+
+/** Someone else joins through a link. */
+async function join(browser: Browser, name: string, link: string) {
+  const page = await person(browser)
+  await page.goto(link)
+  await signIn(page, name)
+  await page.getByRole('button', { name: 'Rejoindre' }).click()
+  await upToDate(page)
+  return page
 }
 
 async function tick(page: Page, child: string, chore: string) {
@@ -33,74 +63,154 @@ async function tick(page: Page, child: string, chore: string) {
   await expect(page.getByText(`${chore} : noté pour ${child}.`)).toBeVisible()
 }
 
-const goBilles = (page: Page, child: string) =>
-  page.getByRole('region', { name: child }).locator('.flask strong').first()
+const flask = (page: Page, child: string, which: 'goBilles' | 'euros') =>
+  page
+    .getByRole('region', { name: child })
+    .locator('.flask strong')
+    .nth(which === 'euros' ? 1 : 0)
 
 test('two adults share a family, and one of them has a second one', async ({ browser }) => {
-  const alix = await person(browser)
-  await alix.goto('/')
-  await signIn(alix, 'alix')
-  await createFamily(alix, 'La tribu', ['Sacha', 'Lou'])
+  const alix = await parent(browser, 'alix', 'La tribu', ['Sacha', 'Lou'])
+  const link = await inviteLink(alix)
+  const billie = await join(browser, 'billie', link)
 
   // The invite works once
-  await alix.getByRole('link', { name: 'Inviter' }).click()
-  await alix.getByRole('button', { name: 'Créer un lien' }).click()
-  const link = await alix.getByLabel('Le lien à envoyer').inputValue()
-
-  const billie = await person(browser)
-  await billie.goto(link)
-  await signIn(billie, 'billie')
-  await expect(billie.getByRole('heading', { name: 'La tribu' })).toBeVisible()
-  await billie.getByRole('button', { name: 'Rejoindre' }).click()
-  await expect(billie.getByRole('heading', { name: 'Tout est à jour' })).toBeVisible()
-
   const charlie = await person(browser)
   await charlie.goto(link)
   await signIn(charlie, 'charlie')
   await expect(charlie.getByText('Ce lien ne marche plus')).toBeVisible()
 
   // What one ticks shows on the screen of the other, and is still there after a reload
-  await billie.getByRole('link', { name: 'Écran commun' }).click()
-  await alix.getByRole('link', { name: 'Parent' }).click()
+  await go(billie, 'Écran commun')
+  await go(alix, 'Parent')
   await tick(alix, 'Sacha', 'Laver la voiture')
-  await expect(goBilles(billie, 'Sacha')).toHaveText('15')
-  await expect(goBilles(billie, 'Lou')).toHaveText('0')
+  await expect(flask(billie, 'Sacha', 'goBilles')).toHaveText('15')
+  await expect(flask(billie, 'Lou', 'goBilles')).toHaveText('0')
   await billie.reload()
-  await expect(goBilles(billie, 'Sacha')).toHaveText('15')
+  await expect(flask(billie, 'Sacha', 'goBilles')).toHaveText('15')
 
   // Another family, kept apart
-  await billie.getByRole('link', { name: 'Nouvelle famille' }).click()
+  await go(billie, 'Réglages')
+  await go(billie, 'Nouvelle famille')
   await createFamily(billie, 'Chez Papi', ['Noé'])
-  await billie.getByRole('link', { name: 'Écran commun' }).click()
-  await expect(goBilles(billie, 'Noé')).toHaveText('0')
-  await billie.getByLabel('Famille', { exact: true }).last().selectOption('La tribu')
-  await expect(goBilles(billie, 'Sacha')).toHaveText('15')
+  await go(billie, 'Écran commun')
+  await expect(flask(billie, 'Noé', 'goBilles')).toHaveText('0')
+  await billie.getByRole('combobox', { name: 'Famille' }).selectOption('La tribu')
+  await expect(flask(billie, 'Sacha', 'goBilles')).toHaveText('15')
   await expect(alix.getByText('Chez Papi')).toHaveCount(0)
 })
 
 test('the goal of the week counts right when two adults tick at the same time', async ({
   browser,
 }) => {
-  const alix = await person(browser)
-  await alix.goto('/')
-  await signIn(alix, 'dominique')
-  await createFamily(alix, 'Ensemble', ['Sacha'])
-  await alix.getByRole('link', { name: 'Inviter' }).click()
-  await alix.getByRole('button', { name: 'Créer un lien' }).click()
-  const link = await alix.getByLabel('Le lien à envoyer').inputValue()
-  const billie = await person(browser)
-  await billie.goto(link)
-  await signIn(billie, 'eden')
-  await billie.getByRole('button', { name: 'Rejoindre' }).click()
-  await expect(billie.getByRole('heading', { name: 'Tout est à jour' })).toBeVisible()
-  await alix.getByRole('link', { name: 'Parent' }).click()
+  const alix = await parent(browser, 'alix', 'Ensemble', ['Sacha'])
+  const billie = await join(browser, 'billie', await inviteLink(alix))
+  await go(alix, 'Parent')
 
   const table = (page: Page) => page.getByRole('button', { name: 'Mettre la table' }).click()
   await Promise.all([table(alix), table(billie)])
   await Promise.all([table(alix), table(billie)])
   await table(alix)
 
-  await alix.getByRole('link', { name: 'Écran commun' }).click()
+  await go(alix, 'Écran commun')
   await expect(alix.getByRole('img', { name: '5 fois sur 5' })).toBeVisible()
-  await expect(goBilles(alix, 'Sacha')).toHaveText('10')
+  await expect(flask(alix, 'Sacha', 'goBilles')).toHaveText('10')
+})
+
+test('a tablet without an account shows the family, reports and asks', async ({ browser }) => {
+  const alix = await parent(browser, 'alix', 'La maison', ['Sacha', 'Lou'])
+  await tick(alix, 'Lou', 'Laver la voiture')
+
+  const tablet = await person(browser)
+  await tablet.goto('/appareil')
+  await tablet.getByRole('button', { name: 'Préparer cet appareil' }).click()
+  const link = await tablet.getByLabel('Ou ouvre cette adresse').inputValue()
+  await alix.goto(link)
+  await alix.getByRole('button', { name: 'Relier' }).click()
+  await expect(alix.getByText('Tablette, tous les enfants')).toBeVisible()
+
+  // The tablet goes on by itself. Lou says something is done, and asks for a film
+  await expect(flask(tablet, 'Lou', 'goBilles')).toHaveText('15')
+  await tablet.getByRole('button', { name: 'Ouvrir la page de Lou' }).click()
+  await tablet.getByRole('button', { name: 'Vider le lave-vaisselle' }).click()
+  await tablet.getByRole('button', { name: 'Demander : Choisir le film' }).click()
+  await expect(tablet.getByText('un parent va répondre')).toBeVisible()
+  await expect(tablet.getByRole('link', { name: 'Banque' })).toHaveCount(0)
+
+  await go(alix, 'Parent')
+  await expect(alix.getByRole('heading', { name: '2 réponses à donner' })).toBeVisible()
+  await alix.getByRole('button', { name: 'Oui à tout' }).click()
+  await upToDate(alix)
+  await tablet.getByRole('link', { name: "J'ai fini, on referme" }).click()
+  await expect(flask(tablet, 'Lou', 'goBilles')).toHaveText('13')
+
+  // Taken out, it shows nothing more
+  await go(alix, 'Réglages')
+  await alix.getByRole('button', { name: 'Retirer : Tablette' }).click()
+  await expect(tablet.getByText('Scanne ce code')).toBeVisible()
+})
+
+test('pocket money falls on its day, once for two phones', async ({ browser }) => {
+  const alix = await parent(browser, 'alix', 'La banque', ['Sacha'])
+  const billie = await join(browser, 'billie', await inviteLink(alix))
+  await go(alix, 'Banque')
+  const form = alix.locator('form').nth(1)
+  await form.getByLabel('Montant').fill('10')
+  await form.getByLabel('Dont, directement au coffre').fill('3')
+  await form.getByLabel('Rythme').selectOption('week')
+  const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long' })
+  await form.getByLabel('Le jour de la semaine').selectOption(today)
+  await form.getByLabel('Pour acheter quoi').fill('Un vélo')
+  await form.getByLabel('Son prix').fill('250')
+  await form.getByRole('button', { name: 'Enregistrer' }).click()
+  await expect(alix.getByText("C'est enregistré.")).toBeVisible()
+
+  // Both open the app: one payment
+  await Promise.all([go(alix, 'Écran commun'), go(billie, 'Écran commun')])
+  await expect(flask(alix, 'Sacha', 'euros')).toHaveText('7')
+  await expect(alix.getByText('3 € sur')).toBeVisible()
+  await alix.waitForTimeout(500)
+  await expect(flask(billie, 'Sacha', 'euros')).toHaveText('7')
+
+  await go(alix, 'Banque')
+  await expect(alix.getByText('Argent de poche', { exact: true })).toHaveCount(2)
+  await alix.getByLabel('Quoi').first().selectOption('out')
+  await alix.getByLabel('Combien').fill('2,50')
+  await alix.getByRole('button', { name: 'Noter' }).click()
+  await expect(alix.getByText('Sorti du coffre')).toBeVisible()
+  await expect(flask(billie, 'Sacha', 'euros')).toHaveText('9')
+})
+
+test('a family and an account can be erased', async ({ browser }) => {
+  const alix = await parent(browser, 'alix', 'Pour finir', ['Sacha', 'Lou'])
+  await tick(alix, 'Sacha', 'Laver la voiture')
+  const billie = await join(browser, 'billie', await inviteLink(alix))
+
+  // One child
+  alix.once('dialog', (dialog) => dialog.accept())
+  await alix
+    .getByRole('group', { name: 'Enfant 1' })
+    .getByRole('button', { name: 'Retirer' })
+    .click()
+  await alix.getByRole('button', { name: 'Enregistrer' }).click()
+  await expect(alix.getByText("C'est enregistré.")).toBeVisible()
+  await go(billie, 'Écran commun')
+  await expect(billie.getByRole('region', { name: 'Lou' })).toBeVisible()
+  await expect(billie.getByRole('region', { name: 'Sacha' })).toHaveCount(0)
+
+  // The whole family, for everyone
+  alix.once('dialog', (dialog) => dialog.accept('Pour finir'))
+  await alix.getByRole('button', { name: 'Effacer cette famille' }).click()
+  await expect(alix.getByRole('heading', { name: 'Nouvelle famille' })).toBeVisible()
+  await billie.reload()
+  await expect(billie.getByRole('heading', { name: 'Nouvelle famille' })).toBeVisible()
+
+  // The account, with the family where nobody else is
+  await createFamily(alix, 'Toute seule', ['Noé'])
+  await go(alix, 'Réglages')
+  alix.once('dialog', (dialog) => dialog.accept())
+  await alix.getByRole('button', { name: 'Supprimer mon compte' }).click()
+  await expect(alix.getByRole('button', { name: 'Se connecter avec Google' })).toBeVisible()
+  await alix.reload()
+  await expect(alix.getByRole('button', { name: 'Se connecter avec Google' })).toBeVisible()
 })

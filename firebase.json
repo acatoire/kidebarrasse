@@ -3,6 +3,7 @@
     "database": "(default)",
     "location": "europe-west9",
     "edition": "standard",
-    "rules": "firestore.rules"
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
   }
 }

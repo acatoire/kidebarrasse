@@ -3,60 +3,191 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { h, Suspense, type Component } from 'vue'
 
 // Each test gets a new family: it lives as long as the module
-beforeEach(() => vi.resetModules())
+beforeEach(() => {
+  vi.resetModules()
+  localStorage.clear()
+  // Not in jsdom
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true
+  }
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false
+    this.dispatchEvent(new Event('close'))
+  }
+})
 
-async function open() {
-  const { startDemo } = await import('@/session')
-  await startDemo()
-  const [{ default: ParentView }, { default: DashboardView }] = await Promise.all([
-    import('../ParentView.vue'),
-    import('../DashboardView.vue'),
-  ])
-  // Both wait for the family before they show anything
-  const show = (view: Component) =>
-    mount({ render: () => h(Suspense, null, { default: () => h(view) }) })
-  const screens = { parent: show(ParentView), dashboard: show(DashboardView) }
-  await flushPromises()
-  return screens
+async function start() {
+  const session = await import('@/session')
+  await session.startDemo()
+  const { default: router } = await import('@/router')
+  /** Every page waits for the family before it shows anything. */
+  async function show(view: Promise<{ default: Component }>, props = {}) {
+    const { default: page } = await view
+    const screen = mount(
+      { render: () => h(Suspense, null, { default: () => h(page, props) }) },
+      { global: { plugins: [router] } },
+    )
+    await flushPromises()
+    const button = (text: string) => {
+      const found = screen.findAll('button').find((one) => one.text().startsWith(text))
+      if (!found) throw new Error(`No button: ${text}`)
+      return found
+    }
+    return {
+      screen,
+      button,
+      tap: async (text: string) => {
+        await button(text).trigger('click')
+        await flushPromises()
+      },
+    }
+  }
+  return { session, router, show }
 }
 
-type Screen = Awaited<ReturnType<typeof open>>['dashboard']
-const goBilles = (dashboard: Screen, name: string) =>
-  Number(dashboard.get(`section[aria-label="${name}"] .flask strong`).text())
+type Show = Awaited<ReturnType<typeof start>>['show']
+async function dashboard(show: Show) {
+  const { screen } = await show(import('../DashboardView.vue'))
+  return {
+    screen,
+    goBilles: (name: string) =>
+      Number(screen.get(`section[aria-label="${name}"] .flask strong`).text()),
+  }
+}
 
 it('credits an extra on the shared screen as soon as a parent says yes', async () => {
-  const { parent, dashboard } = await open()
-  expect(goBilles(dashboard, 'Sacha')).toBe(34)
-  await parent.get('[aria-label^="Oui : Sacha"]').trigger('click')
-  await vi.waitFor(() => expect(goBilles(dashboard, 'Sacha')).toBe(39))
-  expect(parent.get('h1').text()).toBe('2 réponses à donner')
+  const { show } = await start()
+  const { goBilles } = await dashboard(show)
+  const { screen } = await show(import('../ParentView.vue'))
+  expect(goBilles('Sacha')).toBe(34)
+  await screen.get('[aria-label^="Oui : Sacha"]').trigger('click')
+  await flushPromises()
+  expect(goBilles('Sacha')).toBe(39)
+  expect(screen.get('h1').text()).toBe('2 réponses à donner')
 })
 
 it('gives back what was set aside when a parent says no', async () => {
-  const { parent, dashboard } = await open()
-  expect(goBilles(dashboard, 'Noé')).toBe(21)
-  await parent.get('[aria-label^="Non : Noé"]').trigger('click')
-  await vi.waitFor(() => expect(goBilles(dashboard, 'Noé')).toBe(29))
+  const { show } = await start()
+  const { goBilles } = await dashboard(show)
+  const { screen } = await show(import('../ParentView.vue'))
+  expect(goBilles('Noé')).toBe(21)
+  await screen.get('[aria-label^="Non : Noé"]').trigger('click')
+  await flushPromises()
+  expect(goBilles('Noé')).toBe(29)
 })
 
 it('answers everything at once', async () => {
-  const { parent } = await open()
-  await parent.get('.button.dark').trigger('click')
-  await vi.waitFor(() => expect(parent.get('h1').text()).toBe('Tout est à jour'))
+  const { show } = await start()
+  const { screen, tap } = await show(import('../ParentView.vue'))
+  await tap('Oui à tout')
+  expect(screen.get('h1').text()).toBe('Tout est à jour')
 })
 
 it('ticks a chore in two taps, and the fifth time gives the full bonus', async () => {
-  const { parent, dashboard } = await open()
-  const button = (text: string) => parent.findAll('button').find((one) => one.text() === text)!
-  await button('Sacha').trigger('click')
-  await button('Mettre la table').trigger('click')
-  await vi.waitFor(() => expect(goBilles(dashboard, 'Sacha')).toBe(40))
-  expect(parent.get('[aria-live]').text()).toBe('Mettre la table : noté pour Sacha.')
+  const { show } = await start()
+  const { goBilles } = await dashboard(show)
+  const { screen, tap } = await show(import('../ParentView.vue'))
+  await tap('Sacha')
+  await tap('Mettre la table')
+  expect(goBilles('Sacha')).toBe(40)
+  expect(screen.get('[aria-live]').text()).toBe('Mettre la table : noté pour Sacha.')
 })
 
 it('offers only the chores of the child', async () => {
-  const { parent } = await open()
-  expect(parent.get('.chores').text()).not.toContain('Arroser les plantes')
-  await parent.findAll('.children button').at(-1)!.trigger('click')
-  expect(parent.get('.chores').text()).toContain('Arroser les plantes')
+  const { show } = await start()
+  const { screen, tap } = await show(import('../ParentView.vue'))
+  expect(screen.get('.chores').text()).not.toContain('Arroser les plantes')
+  await tap('Noé')
+  expect(screen.get('.chores').text()).toContain('Arroser les plantes')
+})
+
+it('opens the page of a child with their code only', async () => {
+  const { session, show } = await start()
+  const { screen } = await dashboard(show)
+  await screen.get('[aria-label="Ouvrir la page de Sacha"]').trigger('click')
+  const type = async (digits: string) => {
+    for (const digit of digits) {
+      await screen
+        .findAll('.keys button')
+        .find((key) => key.text() === digit)!
+        .trigger('click')
+    }
+  }
+  await type('999')
+  expect(screen.get('dialog').text()).toContain("Ce n'est pas ça")
+  expect(session.unlockedChild.value).toBeNull()
+  await type('123')
+  expect(session.unlockedChild.value).toBe('sacha')
+})
+
+it('lets a child report, ask, and change their mind', async () => {
+  const { session, show } = await start()
+  const { goBilles } = await dashboard(show)
+  session.unlock({ id: 'sacha', firstName: 'Sacha', animal: 'octopus', code: '' }, '')
+  const { screen, button, tap } = await show(import('../ChildView.vue'), { childId: 'sacha' })
+  await tap('Mettre la table')
+  expect(button('Mettre la table').attributes('aria-pressed')).toBe('true')
+  await screen.get('[aria-label="Demander : 1 h de console"]').trigger('click')
+  await flushPromises()
+  expect(goBilles('Sacha')).toBe(24)
+  // 40 goBilles, and 24 are left
+  expect(screen.text()).toContain('encore 16 à gagner')
+  await screen.get('[aria-label="Annuler : 1 h de console"]').trigger('click')
+  await tap('Mettre la table')
+  expect(goBilles('Sacha')).toBe(34)
+  expect(button('Mettre la table').attributes('aria-pressed')).toBe('false')
+})
+
+it('keeps a lent phone to the screens of the children, until its code', async () => {
+  const { session, router } = await start()
+  await router.push('/parent')
+  session.lend('4321')
+  await router.push('/banque')
+  await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('dashboard'))
+  expect(session.takeBack('0000')).toBe(false)
+  expect(session.takeBack('4321')).toBe(true)
+  await router.push('/banque')
+  expect(router.currentRoute.value.name).toBe('bank')
+})
+
+it('notes a gift, and says no to more than there is', async () => {
+  const { show } = await start()
+  const { screen } = await show(import('../BankView.vue'))
+  const form = screen.findAll('form')[0]!
+  const amount = () => screen.findAll('dd')[1]!.text()
+  await form.get('input[inputmode="decimal"]').setValue('12,50')
+  await form.trigger('submit')
+  await flushPromises()
+  expect(amount()).toContain('197,50')
+  expect(screen.get('li').text()).toContain('Cadeau')
+  await form.get('select').setValue('purchase')
+  await form.get('input[inputmode="decimal"]').setValue('5000')
+  await form.trigger('submit')
+  await flushPromises()
+  expect(screen.get('[role="status"]').text()).toBe("Il n'y a pas assez pour ça.")
+  expect(amount()).toContain('197,50')
+})
+
+it('adds a line of the base catalogue, and takes one out', async () => {
+  const { show } = await start()
+  const { screen } = await show(import('../CatalogueView.vue'))
+  await screen
+    .get('[aria-label="Ajouter : Piscine"], [aria-label="Ajouter : Aller à la piscine"]')
+    .trigger('click')
+  await flushPromises()
+  await screen.get('[aria-label="Retirer : Soirée pyjama"]').trigger('click')
+  await flushPromises()
+  const { screen: child } = await dashboard(show)
+  expect(child.text()).toContain('Aller à la piscine')
+  expect(child.text()).not.toContain('Soirée pyjama')
+})
+
+it('says so when a loan never ends', async () => {
+  const { show } = await start()
+  const { screen, tap } = await show(import('../SimulatorView.vue'), { childId: 'lou' })
+  await tap('Un casque')
+  expect(screen.text()).toContain('Attendre prend 6 mois.')
+  expect(screen.text().replace(/\s/g, ' ')).toContain('Ne pas attendre coûte 2,28 €')
+  await tap('Un taux de fou')
+  expect(screen.text()).toContain("C'est un tourbillon")
 })

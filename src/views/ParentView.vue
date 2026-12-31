@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
+import ChildTabs from '@/components/ChildTabs.vue'
+import CodePad from '@/components/CodePad.vue'
 import SeaHeader from '@/components/SeaHeader.vue'
 import { timesDone } from '@/family/rules'
 import type { Chore, Report } from '@/family/types'
 import { dayOf, weekOf } from '@/family/week'
-import { useFamily, useStore } from '@/session'
+import router from '@/router'
+import { lend, useFamily, useStore } from '@/session'
 import { rank } from '@/words'
 
 const store = useStore()
@@ -17,7 +20,7 @@ const nameOf = (childId: string) =>
 /** What a "yes" would do. */
 function effect({ childId, day }: Report, chore: Chore): string {
   const when = day === dayOf(new Date()) ? '' : `, ${weekday(day)}`
-  if (chore.kind === 'extra') return `+${chore.price} goBilles${when}`
+  if (chore.kind === 'extra') return `+${chore.price} ${family.value.currency}${when}`
   const next = timesDone(family.value, childId, chore.id, weekOf(day)) + 1
   return `${rank(next)} fois sur ${chore.steps.at(-1)?.times}${when}`
 }
@@ -49,7 +52,7 @@ const waiting = computed(() => {
         id,
         who: nameOf(childId),
         what: name,
-        note: `Demande à ${price} goBilles`,
+        note: `Demande à ${price} ${family.value.currency}`,
       })),
   ]
 })
@@ -65,7 +68,9 @@ const chosen = ref(family.value.children[0]?.id ?? '')
 const chores = computed(() => {
   const weight = (chore: Chore) => (chore.kind === 'daily' ? 0 : chore.price)
   return family.value.chores
-    .filter((chore) => chore.kind === 'extra' || chore.childIds.includes(chosen.value))
+    .filter(
+      (chore) => chore.active && (chore.kind === 'extra' || chore.childIds.includes(chosen.value)),
+    )
     .sort((a, b) => weight(a) - weight(b))
 })
 
@@ -79,12 +84,17 @@ async function tryTo(act: () => Promise<void>, done = '') {
     message.value = "Ça n'a pas marché. Vérifie ta connexion, puis réessaie."
   }
 }
-function choose(childId: string) {
-  chosen.value = childId
-  message.value = ''
-}
+watch(chosen, () => (message.value = ''))
 const tick = ({ id, name }: Chore) =>
   tryTo(() => store.tick(chosen.value, id), `${name} : noté pour ${nameOf(chosen.value)}.`)
+
+/** The code to take the phone back is chosen each time: nobody has to remember an old one. */
+const lending = ref(false)
+function lendWith(code: string) {
+  lend(code)
+  void router.push({ name: 'dashboard' })
+  return true
+}
 </script>
 
 <template>
@@ -128,17 +138,7 @@ const tick = ({ id, name }: Chore) =>
     </section>
     <section aria-labelledby="tick">
       <h2 id="tick">Je coche moi-même</h2>
-      <div class="children" role="group" aria-label="Enfant">
-        <button
-          v-for="{ id, firstName } in family.children"
-          :key="id"
-          type="button"
-          :aria-pressed="id === chosen"
-          @click="choose(id)"
-        >
-          {{ firstName }}
-        </button>
-      </div>
+      <ChildTabs v-model="chosen" :children="family.children" />
       <div class="chores">
         <button v-for="chore in chores" :key="chore.id" type="button" @click="tick(chore)">
           {{ chore.name }}
@@ -146,6 +146,17 @@ const tick = ({ id, name }: Chore) =>
       </div>
       <p aria-live="polite">{{ message || "Choisis l'enfant, puis la tâche." }}</p>
     </section>
+    <button type="button" class="lend" @click="lending = true">
+      Prêter mon téléphone à un enfant
+    </button>
+    <CodePad
+      v-if="lending"
+      title="Prêter le téléphone"
+      hint="Choisis 4 chiffres : il les faudra pour reprendre la main"
+      :length="4"
+      :check="lendWith"
+      @close="lending = false"
+    />
   </main>
 </template>
 
@@ -202,8 +213,7 @@ small {
   font-size: 1rem;
 }
 
-.no,
-.children button {
+.no {
   min-height: 3rem;
   border: 3px solid var(--water);
   border-radius: 1.5rem;
@@ -215,17 +225,6 @@ small {
 li .button {
   min-width: 3.25rem;
   padding-inline: 0.6rem;
-}
-
-.children {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr));
-  gap: 0.5rem;
-}
-
-.children [aria-pressed='true'] {
-  background: var(--water);
-  color: #fff;
 }
 
 .chores {
@@ -241,6 +240,15 @@ li .button {
   border-radius: 1.1rem;
   background: var(--sky);
   line-height: 1.2;
+}
+
+.lend {
+  min-height: 3.25rem;
+  border: 3px solid var(--mist);
+  border-radius: 1.75rem;
+  background: none;
+  color: #fff;
+  font-weight: 700;
 }
 
 [aria-live] {

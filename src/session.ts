@@ -1,7 +1,16 @@
-import { computed, onScopeDispose, shallowReadonly, shallowRef, type ShallowRef } from 'vue'
+import {
+  computed,
+  onScopeDispose,
+  readonly,
+  ref,
+  shallowReadonly,
+  shallowRef,
+  type ShallowRef,
+} from 'vue'
 
-import type { Child, Family, FamilyStore } from '@/family/types'
-import type { Adult, FamilyName } from '@/live/account'
+import { contact } from '@/contact'
+import type { Child, Device, Family, FamilyStore } from '@/family/types'
+import type { FamilyName, Visitor } from '@/live/account'
 
 /** A family being looked at. */
 export interface Session {
@@ -9,63 +18,122 @@ export interface Session {
   store: FamilyStore
   /** Made up: nothing is saved. */
   demo: boolean
+  /** On a device without an account: it reports and asks, nothing more. */
+  device: { childId: string | null } | null
 }
 
 const current = shallowRef<Session | null>(null)
-const signedIn = shallowRef<Adult | null>(null)
+const currentVisitor = shallowRef<Visitor | null>(null)
 
 export const session = shallowReadonly(current)
-/** Who is signed in with Google. */
-export const adult = shallowReadonly(signedIn)
+/** Who is there: an adult signed in with Google, or a device waiting for one. */
+export const visitor = shallowReadonly(currentVisitor)
+export const adult = computed(() =>
+  currentVisitor.value?.kind === 'adult' ? currentVisitor.value : null,
+)
 
-/** Where this person has to go on. */
+// ── In the hands of a child
+
+const LENT = 'kidebarrasse:lent'
+
+/** The code that takes the phone back, while it is lent to a child. Kept when the page is reloaded. */
+const lentCode = ref(localStorage.getItem(LENT))
+/** The child who typed their code, on a shared screen. */
+const openChild = ref<string | null>(null)
+
+/** Only the screens of the children: on a linked device, or a phone lent to a child. */
+export const forChildren = computed(() => lentCode.value !== null || Boolean(current.value?.device))
+export const isLent = computed(() => lentCode.value !== null)
+export const unlockedChild = readonly(openChild)
+
+/** Lends the phone. It stops a curious child, not a determined teenager: the phone stays signed in as its owner. */
+export function lend(code: string): void {
+  lentCode.value = code
+  localStorage.setItem(LENT, code)
+}
+
+export function takeBack(code: string): boolean {
+  if (code !== lentCode.value) return false
+  lentCode.value = null
+  localStorage.removeItem(LENT)
+  return true
+}
+
+export function unlock(child: Child, code: string): boolean {
+  if (code !== child.code) return false
+  openChild.value = child.id
+  return true
+}
+
+export function lock(): void {
+  openChild.value = null
+}
+
+// ── Where to go on
+
+/** A family or an account is being erased. */
+const isLeaving = ref(false)
+
 export const nextPage = computed(() => {
-  if (current.value) return 'parent'
-  return signedIn.value ? 'new-family' : 'home'
+  if (isLeaving.value) return 'leaving'
+  if (current.value?.device) return 'dashboard'
+  if (current.value) return forChildren.value ? 'dashboard' : 'parent'
+  if (currentVisitor.value?.kind === 'device') return 'device'
+  return currentVisitor.value ? 'new-family' : 'home'
 })
 
 /** The family on screen, kept up to date. Await it in the setup of a page. */
 export async function useFamily(): Promise<Readonly<ShallowRef<Family>>> {
   const family = shallowRef<Family>()
-  if (!current.value) throw new Error('No family is open')
-  const { store } = current.value
+  const { store, device, family: name } = open()
   await new Promise<void>((resolve) => {
     onScopeDispose(
-      store.watch((latest) => {
-        family.value = latest
-        resolve()
-      }),
+      store.watch(
+        (latest) => {
+          family.value = latest
+          resolve()
+        },
+        () => {
+          forget(name.id)
+          void showVisitor()
+        },
+      ),
     )
   })
+  // Pocket money falls on its day, whoever opens the app first. Without a network, the next visit does it
+  if (!device) store.payDues().catch(() => {})
   return family as ShallowRef<Family>
 }
 
-export function useStore(): FamilyStore {
+function open(): Session {
   if (!current.value) throw new Error('No family is open')
-  return current.value.store
+  return current.value
+}
+export const useStore = (): FamilyStore => open().store
+
+function show(next: Session | null): void {
+  current.value = next
+  openChild.value = null
 }
 
 // ── A made-up family
 
 export async function startDemo(): Promise<void> {
   const { createDemoFamily } = await import('@/demo/demoFamily')
-  current.value = {
-    family: { id: 'demo', name: 'Famille inventée' },
-    store: createDemoFamily(),
-    demo: true,
-  }
+  const family = { id: 'demo', name: 'Famille inventée' }
+  show({ family, store: createDemoFamily(), demo: true, device: null })
 }
 
 export async function leaveDemo(): Promise<void> {
-  current.value = null
-  if (signedIn.value) await openFamily()
+  show(null)
+  await showVisitor()
 }
 
 // ── Real accounts. Firebase is loaded only for those who sign in, or did on this device.
 
-/** Whether this version of the app knows its Firebase project. */
+/** Whether this version of the app knows its Firebase project, and who answers for the data. */
 export const hasAccounts = Boolean(
-  import.meta.env.VITE_FIREBASE_API_KEY || import.meta.env.VITE_AUTH_EMULATOR_PORT,
+  import.meta.env.VITE_AUTH_EMULATOR_PORT || (import.meta.env.VITE_FIREBASE_API_KEY && contact),
 )
 
 const SIGNED_IN = 'kidebarrasse:signed-in'
@@ -73,20 +141,22 @@ const LAST_FAMILY = 'kidebarrasse:family'
 /** How long to wait for Firebase before showing the page without it, in milliseconds. */
 const PATIENCE = 8000
 
+const account = () => import('@/live/account')
+
 let watching: Promise<void> | undefined
 
-/** Follows who is signed in; done once that is known. */
+/** Follows who is there; done once that is known. */
 function watch(): Promise<void> {
-  watching ??= import('@/live/account').then(
-    ({ watchAdult }) =>
+  watching ??= account().then(
+    ({ watchVisitor }) =>
       new Promise((resolve) => {
         setTimeout(resolve, PATIENCE)
-        watchAdult(
+        watchVisitor(
           async (latest) => {
-            signedIn.value = latest
+            currentVisitor.value = latest
             if (latest) localStorage.setItem(SIGNED_IN, 'true')
             else localStorage.removeItem(SIGNED_IN)
-            if (!current.value?.demo) await openFamily()
+            if (!current.value?.demo) await showVisitor()
             resolve()
           },
           () => resolve(),
@@ -96,23 +166,44 @@ function watch(): Promise<void> {
   return watching
 }
 
+async function showVisitor(): Promise<void> {
+  if (isLeaving.value) return
+  const latest = currentVisitor.value
+  if (latest?.kind !== 'device') return openFamily()
+  const { family, childId } = latest
+  if (!family) return show(null)
+  const { createFamilyStore } = await import('@/live/familyStore')
+  show({
+    family,
+    store: createFamilyStore(family.id, 'device'),
+    demo: false,
+    device: { childId },
+  })
+}
+
+/** This family no longer opens. */
+function forget(familyId: string): void {
+  const latest = currentVisitor.value
+  if (latest?.kind === 'adult') {
+    const families = latest.families.filter(({ id }) => id !== familyId)
+    currentVisitor.value = { ...latest, families }
+  } else if (latest) currentVisitor.value = { ...latest, family: null }
+}
+
 /** Opens a family of this adult: the one asked for, or the last one on this device, or the first. */
 export async function openFamily(familyId?: string): Promise<void> {
-  const families = signedIn.value?.families ?? []
+  const families = adult.value?.families ?? []
   const wanted = familyId ?? localStorage.getItem(LAST_FAMILY)
   const family = families.find(({ id }) => id === wanted) ?? families[0]
-  if (!family) {
-    current.value = null
-    return
-  }
+  if (!family) return show(null)
   localStorage.setItem(LAST_FAMILY, family.id)
   // The screens stay as they are when only something else changed in the account
   if (current.value?.family.id === family.id) return
   const { createFamilyStore } = await import('@/live/familyStore')
-  current.value = { family, store: createFamilyStore(family.id), demo: false }
+  show({ family, store: createFamilyStore(family.id, 'adult'), demo: false, device: null })
 }
 
-/** Finds back the person who signed in on this device, if any. */
+/** Finds back who was signed in on this device, if any. */
 export async function restore(): Promise<void> {
   if (hasAccounts && localStorage.getItem(SIGNED_IN)) await watch()
 }
@@ -126,42 +217,90 @@ async function until(done: () => boolean): Promise<void> {
 
 /** False when the person closed Google's window. */
 export async function signIn(): Promise<boolean> {
-  if (!(await (await import('@/live/account')).signIn())) return false
+  if (!(await (await account()).signIn())) return false
   await watch()
-  await until(() => signedIn.value !== null)
+  await until(() => currentVisitor.value !== null)
   return true
 }
 
+const isGone = () => currentVisitor.value === null
+
 export async function signOut(): Promise<void> {
-  await (await import('@/live/account')).signOut()
-  await until(() => signedIn.value === null)
+  await (await account()).signOut()
+  await until(isGone)
 }
 
-const isIn = (familyId: string) =>
-  signedIn.value?.families.some(({ id }) => id === familyId) ?? false
+/** Shows a page to wait on, then goes on with what is left, or comes back when it failed. */
+async function whileLeaving(act: () => Promise<void>): Promise<void> {
+  isLeaving.value = true
+  show(null)
+  try {
+    await act()
+  } finally {
+    isLeaving.value = false
+    await showVisitor()
+  }
+}
+
+/** Erases the account, and the families where nobody else is left. */
+export const deleteAccount = (): Promise<void> =>
+  whileLeaving(async () => {
+    await (await account()).deleteAccount()
+    await until(isGone)
+  })
+
+const isIn = (familyId: string) => adult.value?.families.some(({ id }) => id === familyId) ?? false
 
 export async function createFamily(name: string, firstName: string, children: Child[]) {
-  const id = await (await import('@/live/account')).createFamily(name, firstName, children)
+  const id = await (await account()).createFamily(name, firstName, children)
   await until(() => isIn(id))
   await openFamily(id)
 }
 
-export async function readInvite(token: string): Promise<FamilyName | null> {
-  return (await import('@/live/account')).readInvite(token)
+/**
+ * Leaves the family on screen, or erases it for everyone. Its screens are closed first: they must not listen to something
+ * that is going away.
+ */
+export async function quitFamily(how: 'leave' | 'erase'): Promise<void> {
+  const { id } = open().family
+  await whileLeaving(async () => {
+    const { eraseFamily, leaveFamily } = await account()
+    await (how === 'erase' ? eraseFamily : leaveFamily)(id)
+    forget(id)
+  })
 }
 
+export const readInvite = async (familyId: string, token: string) =>
+  (await account()).readInvite(familyId, token)
+
 /** Joins the family behind a link, or just opens it for someone who is already in. */
-export async function joinFamily(token: string, familyId: string, firstName: string) {
+export async function joinFamily(familyId: string, token: string, firstName: string) {
   if (!isIn(familyId)) {
-    await (await import('@/live/account')).joinFamily(token, familyId, firstName)
+    await (await account()).joinFamily(familyId, token, firstName)
     await until(() => isIn(familyId))
   }
   await openFamily(familyId)
 }
 
 /** The link that lets another adult into the family on screen, once and for a week. */
-export async function createInviteLink(): Promise<string> {
-  if (!current.value || current.value.demo) throw new Error('No real family is open')
-  const { createInvite } = await import('@/live/account')
-  return `${location.origin}/rejoindre/${await createInvite(current.value.family)}`
+export async function createInviteLink(name: string): Promise<string> {
+  const { createInvite } = await account()
+  return `${location.origin}/rejoindre/${await createInvite({ id: open().family.id, name })}`
 }
+
+// ── Devices without an account
+
+/** Prepares this device, and gives the link that an adult opens to show their family on it. */
+export async function beDevice(): Promise<string> {
+  const id = await (await account()).beDevice()
+  localStorage.setItem(SIGNED_IN, 'true')
+  await watch()
+  return deviceLink(id)
+}
+
+export const deviceLink = (id: string) => `${location.origin}/relier/${id}`
+
+export const linkDevice = async (device: Device) =>
+  (await account()).linkDevice(open().family.id, device)
+export const unlinkDevice = async (id: string) =>
+  (await account()).unlinkDevice(open().family.id, id)

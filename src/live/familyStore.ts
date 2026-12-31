@@ -1,27 +1,53 @@
 import { FirebaseError } from 'firebase/app'
 import {
-  doc,
+  deleteDoc,
+  getDocs,
+  limit,
   onSnapshot,
+  orderBy,
   query,
   runTransaction,
   serverTimestamp,
   setDoc,
+  Timestamp,
   updateDoc,
   where,
+  writeBatch,
+  type DocumentData,
   type Query,
-  type Timestamp,
   type Transaction,
 } from 'firebase/firestore'
 
-import { available, goalId, goalLine } from '@/family/rules'
-import type { Chore, Day, Family, FamilyStore, Line, Report, Stop } from '@/family/types'
-import { dayOf, weekOf } from '@/family/week'
+import {
+  endOf,
+  extraLine,
+  goalId,
+  goalLine,
+  isPossible,
+  newRequest,
+  NOTHING,
+  plus,
+  requestLine,
+} from '@/family/rules'
+import type { Chore, Day, Family, FamilyStore, Line, Stop } from '@/family/types'
+import { addDays, addMonths, dayOf, weekOf } from '@/family/week'
+import { newPocket, nextDue } from '@/money/dues'
 
-import { familyDocument, within } from './documents'
-import { db } from './firebase'
+import {
+  EMPTY_TOTAL,
+  familyDocument,
+  inFamily,
+  within,
+  type Collections,
+  type Part,
+} from './documents'
+import { eraseChildren } from './erase'
+import { auth, db } from './firebase'
 
-/** How far back the chores are read, in days: this week, and what still waits for an answer. */
+/** How far back chores and requests are read, in days: this week, and what still waits for an answer. */
 const RECENT = 35
+/** How many movements the history shows. */
+const HISTORY = 100
 
 const newId = () => crypto.randomUUID()
 
@@ -45,114 +71,270 @@ async function transact(run: (transaction: Transaction) => Promise<void>): Promi
 }
 
 /** A family kept in Firestore. The rules of the game are those of src/family, applied in transactions. */
-export function createFamilyStore(familyId: string): FamilyStore {
-  const inFamily = <Name extends Parameters<typeof within>[1]>(name: Name, id: string) =>
-    doc(within(familyId, name), id)
+export function createFamilyStore(familyId: string, as: 'adult' | 'device'): FamilyStore {
+  const at = <Name extends Part>(name: Name, id: string) => inFamily(familyId, name, id)
+  const today = () => dayOf(new Date())
+  const act = () => {
+    if (!auth.currentUser) throw new Error('Nobody is signed in')
+    return { by: auth.currentUser.uid, day: today() }
+  }
 
   let latest: Family | undefined
+  const known = () => {
+    if (!latest) throw new Error('The family is not there yet')
+    return latest
+  }
 
-  function addLine(transaction: Transaction, { id, ...line }: Line) {
-    // The server's clock, which the rules ask for
-    const at = serverTimestamp() as Timestamp
-    transaction.set(inFamily('goBilles', id), { ...line, at })
+  /** Reads what a child has, and gives what writes a movement: in a transaction, everything is read first. */
+  async function ledger(transaction: Transaction, childId: string) {
+    const totalRef = at('totals', childId)
+    const total = (await transaction.get(totalRef)).data() ?? EMPTY_TOTAL
+    return {
+      total,
+      add({ id, ...line }: Line) {
+        const { goBilles, euros, savings } = plus(total, line)
+        if (!isPossible({ goBilles, euros, savings })) throw new Error(`Below zero: ${line.reason}`)
+        // The server's clock, which the rules ask for
+        transaction.set(at('lines', id), { ...line, at: serverTimestamp() as Timestamp })
+        transaction.set(totalRef, { goBilles, euros, savings, lastLine: id })
+      },
+    }
   }
 
   /** Confirms a chore, already reported or not, and credits what it earns. All or nothing. */
   const confirm = (id: string, said?: { childId: string; choreId: string; day: Day }) =>
     transact(async (transaction) => {
-      const reportRef = inFamily('reports', id)
+      const reportRef = at('reports', id)
       const reported = said ?? (await transaction.get(reportRef)).data()
       // Someone else answered first
       if (!reported || ('status' in reported && reported.status !== 'waiting')) return
       const { childId, choreId, day } = reported
-      const stored = (await transaction.get(inFamily('chores', choreId))).data()
+      const stored = (await transaction.get(at('chores', choreId))).data()
       if (!stored) throw new Error(`Unknown: ${choreId}`)
       const chore = { ...stored, id: choreId } as Chore
+      const week = weekOf(day)
+      const goalRef = at('goals', goalId(childId, choreId, week))
+      const goal = (await transaction.get(goalRef)).data() ?? { childId, done: 0, credited: 0 }
+      const paused = (await transaction.get(at('pauses', `${childId}:${week}`))).exists()
+      const { add } = await ledger(transaction, childId)
 
       let line: Line | null = null
       if (chore.kind === 'extra') {
-        line = { id: `report:${id}`, childId, amount: chore.price, reason: chore.name }
-      } else if (chore.childIds.includes(childId)) {
-        const week = weekOf(day)
-        const goalRef = inFamily('goals', goalId(childId, choreId, week))
-        const goal = (await transaction.get(goalRef)).data() ?? { done: 0, credited: 0 }
+        line = extraLine(id, childId, chore, act())
+      } else if (chore.childIds.includes(childId) && !paused) {
         const done = goal.done + 1
-        line = goalLine(childId, chore, week, done, goal.credited)
-        transaction.set(goalRef, { done, credited: goal.credited + (line?.amount ?? 0) })
+        line = goalLine(childId, chore, week, { done, credited: goal.credited }, act())
+        const credited = goal.credited + (line?.goBilles ?? 0)
+        transaction.set(goalRef, { childId, done, credited })
       }
-      if (line) addLine(transaction, line)
+      if (line) add(line)
       if (said) transaction.set(reportRef, { ...said, status: 'confirmed' })
       else transaction.update(reportRef, { status: 'confirmed' })
     })
 
   const grant = (id: string) =>
     transact(async (transaction) => {
-      const requestRef = inFamily('requests', id)
+      const requestRef = at('requests', id)
       const request = (await transaction.get(requestRef)).data()
       if (request?.status !== 'waiting') return
-      const { childId, name, price } = request
-      addLine(transaction, { id: `request:${id}`, childId, amount: -price, reason: name })
-      transaction.update(requestRef, { status: 'accepted' })
+      const { add } = await ledger(transaction, request.childId)
+      add(requestLine({ ...request, id, endsAt: null }, act()))
+      const end = endOf(request, new Date())
+      const endsAt = end && Timestamp.fromDate(end)
+      transaction.update(requestRef, { status: 'accepted', endsAt })
     })
 
-  const isReport = (id: string) => latest?.reports.some((report) => report.id === id) ?? false
+  const isReport = (id: string) => known().reports.some((report) => report.id === id)
+
+  /** What moved in the chest of a child since a day. */
+  async function movesSince(childId: string, day: Day) {
+    const found = await getDocs(query(within(familyId, 'lines'), where('day', '>=', day)))
+    return found.docs.map((entry) => entry.data()).filter((line) => line.childId === childId)
+  }
+
+  /** Adds the next thing that fell for a child; false when there is nothing left. */
+  async function payNext(childId: string): Promise<boolean> {
+    const pocket = known().pockets[childId]
+    const day = today()
+    const falls = ({ nextPay, nextInterest }: { nextPay: Day | null; nextInterest: Day }) =>
+      nextInterest <= day || (nextPay !== null && nextPay <= day)
+    if (!pocket || !falls(pocket)) return false
+    const moves = await movesSince(childId, addMonths(pocket.nextInterest, -1))
+    let more = false
+    await transact(async (transaction) => {
+      const pocketRef = at('pockets', childId)
+      const current = (await transaction.get(pocketRef)).data()
+      const { total, add } = await ledger(transaction, childId)
+      // Another phone is paying too, or the chest just moved: the next turn sees it
+      const same =
+        current?.nextPay === pocket.nextPay && current?.nextInterest === pocket.nextInterest
+      if (!current || !same) return
+      const due = nextDue(childId, current, total.savings, moves, day)
+      if (!due) return
+      const isThere = due.line && (await transaction.get(at('lines', due.line.id))).exists()
+      if (due.line && !isThere) add({ ...due.line, childId, by: act().by })
+      transaction.set(pocketRef, due.pocket)
+      more = true
+      latest = { ...known(), pockets: { ...known().pockets, [childId]: due.pocket } }
+    })
+    return more
+  }
 
   return {
-    watch(onFamily) {
-      const parts: Partial<Family> = {}
-      const names = ['children', 'chores', 'rewards', 'reports', 'requests', 'goBilles'] as const
+    watch(onFamily, onGone) {
+      const parts: Partial<Family> = as === 'device' ? { adults: [], devices: [] } : {}
+      const NAMES = [
+        'children',
+        'chores',
+        'rewards',
+        'reports',
+        'requests',
+        'pauses',
+        'balances',
+        'pockets',
+        'adults',
+        'devices',
+      ] as const
 
       function tell(part: Partial<Family>) {
         Object.assign(parts, part)
-        if (names.some((name) => !parts[name])) return
-        latest = { pauses: [], euros: [], wishes: [], chests: [], ...parts } as Family
+        if (NAMES.some((name) => !parts[name])) return
+        latest = { ...parts } as Family
         onFamily(latest)
       }
 
-      const listen = <T>(source: Query<T>, name: (typeof names)[number]): Stop =>
-        onSnapshot(source, ({ docs }) =>
-          tell({ [name]: docs.map((entry) => ({ ...entry.data(), id: entry.id })) }),
+      let isGone = false
+      /** Another adult erased the family, or took this device out: everything is refused at once. */
+      function gone() {
+        if (isGone) return
+        isGone = true
+        onGone?.()
+      }
+
+      /** A collection as a list, each item with its id. */
+      const list = <T extends DocumentData>(source: Query<T>, name: (typeof NAMES)[number]): Stop =>
+        onSnapshot(
+          source,
+          ({ docs }) => tell({ [name]: docs.map((entry) => ({ ...entry.data(), id: entry.id })) }),
+          gone,
+        )
+      /** A collection by the id of the child. */
+      const byChild = <T extends DocumentData>(source: Query<T>, name: 'balances' | 'pockets') =>
+        onSnapshot(
+          source,
+          ({ docs }) =>
+            tell({ [name]: Object.fromEntries(docs.map((entry) => [entry.id, entry.data()])) }),
+          gone,
         )
 
-      const since = new Date()
-      since.setDate(since.getDate() - RECENT)
+      const since = addDays(today(), -RECENT)
       const stops = [
-        onSnapshot(familyDocument(familyId), (family) => {
-          const data = family.data()
-          if (data) tell({ children: data.children })
-        }),
-        listen(within(familyId, 'chores'), 'chores'),
-        listen(within(familyId, 'rewards'), 'rewards'),
-        listen(query(within(familyId, 'reports'), where('day', '>=', dayOf(since))), 'reports'),
-        listen(query(within(familyId, 'requests'), where('status', '==', 'waiting')), 'requests'),
-        listen(within(familyId, 'goBilles'), 'goBilles'),
+        onSnapshot(
+          familyDocument(familyId),
+          (family) => {
+            const data = family.data()
+            if (data) tell({ name: data.name, currency: data.currency, children: data.children })
+          },
+          gone,
+        ),
+        list(within(familyId, 'chores'), 'chores'),
+        list(within(familyId, 'rewards'), 'rewards'),
+        list(query(within(familyId, 'reports'), where('day', '>=', since)), 'reports'),
+        onSnapshot(
+          query(within(familyId, 'requests'), where('day', '>=', since)),
+          ({ docs }) =>
+            tell({
+              requests: docs.map((entry) => {
+                const { endsAt, ...request } = entry.data()
+                return { ...request, id: entry.id, endsAt: endsAt?.toDate() ?? null }
+              }),
+            }),
+          gone,
+        ),
+        list(within(familyId, 'pauses'), 'pauses'),
+        byChild(within(familyId, 'totals'), 'balances'),
+        byChild(within(familyId, 'pockets'), 'pockets'),
+        ...(as === 'adult'
+          ? [
+              list(within(familyId, 'adults'), 'adults'),
+              list(within(familyId, 'devices'), 'devices'),
+            ]
+          : []),
       ]
       return () => stops.forEach((stop) => stop())
     },
 
     async report(childId, choreId) {
-      const said: Omit<Report, 'id'> = {
-        childId,
-        choreId,
-        day: dayOf(new Date()),
-        status: 'waiting',
-      }
-      await setDoc(inFamily('reports', newId()), said)
+      await setDoc(at('reports', newId()), { childId, choreId, day: today(), status: 'waiting' })
     },
-    tick: (childId, choreId) => confirm(newId(), { childId, choreId, day: dayOf(new Date()) }),
+    async ask(childId, rewardId) {
+      const { id, ...request } = newRequest(known(), newId(), childId, rewardId, today())
+      await setDoc(at('requests', id), { ...request, endsAt: null })
+    },
+    async refuse(id) {
+      await updateDoc(at(isReport(id) ? 'reports' : 'requests', id), { status: 'refused' })
+    },
+
+    tick: (childId, choreId) => confirm(newId(), { childId, choreId, day: today() }),
     async accept(ids) {
       // One after the other: two chores of the same goal must count one after the other
       for (const id of ids) await (isReport(id) ? confirm(id) : grant(id))
     },
-    async refuse(id) {
-      await updateDoc(inFamily(isReport(id) ? 'reports' : 'requests', id), { status: 'refused' })
+    move: (childId, amounts, reason) => {
+      const id = newId()
+      return transact(async (transaction) => {
+        const { add } = await ledger(transaction, childId)
+        add({ ...NOTHING, ...amounts, ...act(), id, childId, reason })
+      })
     },
-    async ask(childId, rewardId) {
-      const reward = latest?.rewards.find(({ id }) => id === rewardId)
-      if (!latest || !reward) throw new Error(`Unknown: ${rewardId}`)
-      const { name, price } = reward
-      if (price > available(latest, childId)) throw new Error(`Not enough goBilles: ${name}`)
-      await setDoc(inFamily('requests', newId()), { childId, name, price, status: 'waiting' })
+    async history(childId) {
+      const found = await getDocs(
+        query(
+          within(familyId, 'lines'),
+          where('childId', '==', childId),
+          orderBy('at', 'desc'),
+          limit(HISTORY),
+        ),
+      )
+      return found.docs.map((entry) => {
+        const { at: _, ...line } = entry.data()
+        return { ...line, id: entry.id }
+      })
+    },
+    async payDues() {
+      if (as === 'device') return
+      for (const { id } of known().children) while (await payNext(id));
+    },
+    async savePocket(childId, pocket) {
+      await setDoc(at('pockets', childId), pocket)
+    },
+    async saveChore({ id, ...chore }) {
+      await setDoc(at('chores', id), chore as Collections['chores'])
+    },
+    async saveReward({ id, ...reward }) {
+      await setDoc(at('rewards', id), reward)
+    },
+    async saveFamily({ name, currency, children }) {
+      const childIds = children.map(({ id }) => id)
+      const before = known().children.map(({ id }) => id)
+      const batch = writeBatch(db)
+      batch.update(familyDocument(familyId), { name, currency, children, childIds })
+      for (const id of childIds.filter((childId) => !before.includes(childId))) {
+        batch.set(at('totals', id), EMPTY_TOTAL)
+        batch.set(at('pockets', id), newPocket(today()))
+      }
+      await batch.commit()
+      await eraseChildren(
+        familyId,
+        before.filter((id) => !childIds.includes(id)),
+      )
+    },
+    async pause(childId, week, paused) {
+      const pauseRef = at('pauses', `${childId}:${week}`)
+      if (!paused) return deleteDoc(pauseRef)
+      if (!known().pauses.some((pause) => pause.childId === childId && pause.week === week)) {
+        await setDoc(pauseRef, { childId, week })
+      }
     },
   }
 }

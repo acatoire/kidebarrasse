@@ -1,64 +1,51 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-import { available, balance, isPaused, timesDone } from '@/family/rules'
-import type { Child, DailyChore, Family } from '@/family/types'
+import { balanceOf, goalsOf, isPaused, timesDone } from '@/family/rules'
+import type { Child, Family } from '@/family/types'
 import { dayOf, weekOf } from '@/family/week'
-import { threeOf } from '@/flask/fill'
-import FlaskView from '@/flask/FlaskView.vue'
+import { useNow } from '@/now'
 import { inEuros } from '@/words'
 
+import ChestIcon from './ChestIcon.vue'
+import ChildFlasks from './ChildFlasks.vue'
 import GoalDots from './GoalDots.vue'
 import SeaAnimal from './SeaAnimal.vue'
+import TimerBadge from './TimerBadge.vue'
 
-const props = defineProps<{ family: Family; child: Child }>()
+const { family, child } = defineProps<{ family: Family; child: Child }>()
+const emit = defineEmits<{ open: [] }>()
 
-const week = computed(() => weekOf(dayOf(new Date())))
-const paused = computed(() => isPaused(props.family, props.child.id, week.value))
-const isTheirs = ({ childId }: { childId: string }) => childId === props.child.id
-
+const now = useNow()
+const week = computed(() => weekOf(dayOf(now.value)))
+const paused = computed(() => isPaused(family, child.id, week.value))
 const goals = computed(() =>
-  props.family.chores
-    .filter((chore): chore is DailyChore => chore.kind === 'daily')
-    .filter(({ childIds }) => childIds.includes(props.child.id))
-    .map(({ id, name, steps }) => ({
-      id,
-      name,
-      steps,
-      done: timesDone(props.family, props.child.id, id, week.value),
-    })),
-)
-
-const rewards = computed(() => threeOf(props.family.rewards))
-const wishes = computed(() =>
-  threeOf(props.family.wishes.filter(isTheirs)).map(({ name, price }) => ({
+  goalsOf(family, child.id).map(({ id, name, steps }) => ({
+    id,
     name,
-    price: price / 100,
+    steps,
+    done: timesDone(family, child.id, id, week.value),
   })),
 )
-const chests = computed(() => props.family.chests.filter(isTheirs))
+const chest = computed(() => {
+  const goal = family.pockets[child.id]?.goal
+  return goal && { ...goal, saved: balanceOf(family, child.id).savings }
+})
 </script>
 
 <template>
   <section :aria-label="child.firstName">
-    <div class="who">
+    <button
+      type="button"
+      class="who"
+      :aria-label="`Ouvrir la page de ${child.firstName}`"
+      @click="emit('open')"
+    >
       <SeaAnimal :animal="child.animal" />
-      <h2>{{ child.firstName }}</h2>
-    </div>
-    <FlaskView
-      class="flask"
-      content="marbles"
-      unit="goBilles"
-      :amount="available(family, child.id)"
-      :marks="rewards"
-    />
-    <FlaskView
-      class="flask"
-      content="coins"
-      unit="euros"
-      :amount="balance(family.euros, child.id) / 100"
-      :marks="wishes"
-    />
+      <span class="name">{{ child.firstName }}</span>
+      <TimerBadge :family="family" :child-id="child.id" :now="now">Touche pour ouvrir</TimerBadge>
+    </button>
+    <ChildFlasks :family="family" :child="child" />
     <div class="week">
       <p v-if="paused">Semaine en pause</p>
       <template v-else>
@@ -66,19 +53,14 @@ const chests = computed(() => props.family.chests.filter(isTheirs))
           {{ name }} <GoalDots :done="done" :steps="steps" />
         </p>
       </template>
-      <div v-for="{ name, saved, price } in chests" :key="name" class="chest">
-        <svg aria-hidden="true" viewBox="0 0 84 64">
-          <path fill="#a36a3a" d="M6 28C6 12 16 4 28 4h28c12 0 22 8 22 24z" />
-          <path fill="#8a5530" d="M6 28h72v32H6z" />
-          <path stroke="#f2b632" stroke-width="6" d="M18 5v55M66 5v55" />
-          <path stroke="#5e3719" stroke-width="4" d="M6 28h72" />
-          <rect x="33" y="21" width="18" height="21" rx="4" fill="#f2b632" />
-          <circle cx="42" cy="30" r="3" fill="#5e3719" />
-          <path stroke="#5e3719" stroke-width="3" stroke-linecap="round" d="M42 31v6" />
-        </svg>
+      <div v-if="chest" class="chest">
+        <ChestIcon />
         <label>
-          <span><strong>{{ name }}</strong> {{ inEuros(saved) }} sur {{ inEuros(price) }}</span>
-          <progress :value="saved" :max="price"></progress>
+          <span
+            ><strong>{{ chest.name }}</strong> {{ inEuros(chest.saved) }} sur
+            {{ inEuros(chest.price) }}</span
+          >
+          <progress :value="chest.saved" :max="chest.price"></progress>
         </label>
       </div>
     </div>
@@ -99,10 +81,13 @@ section {
   display: grid;
   flex: 0 0 9rem;
   justify-items: center;
-  gap: 0.5rem;
-  padding: 0.9rem 0.6rem;
+  gap: 0.4rem;
+  padding: 0.8rem 0.5rem;
+  border: 0;
   border-radius: 1.75rem;
   background: var(--abyss);
+  color: var(--mist);
+  font-size: 0.95rem;
 }
 
 .who svg {
@@ -113,13 +98,33 @@ section {
   background: var(--sky);
 }
 
-h2 {
-  font-size: 2rem;
+.name {
+  max-width: 100%;
+  overflow: hidden;
+  color: #fff;
+  font-family: var(--title-font);
+  font-size: 1.8rem;
+  line-height: 1.1;
+  text-overflow: ellipsis;
 }
 
-.flask {
-  flex: 3 1 330px;
-  min-width: 0;
+/* On a phone, the name goes beside the animal */
+@media (width < 30rem) {
+  section {
+    padding-inline: 1rem;
+  }
+
+  .who {
+    flex-basis: 100%;
+    grid-template-columns: auto 1fr;
+    justify-items: start;
+    column-gap: 1rem;
+    align-items: center;
+  }
+
+  .who svg {
+    grid-row: span 2;
+  }
 }
 
 .week {
@@ -164,27 +169,5 @@ h2 {
   flex-wrap: wrap;
   justify-content: space-between;
   column-gap: 0.6rem;
-}
-
-progress {
-  width: 100%;
-  height: 12px;
-  overflow: hidden;
-  border: 0;
-  border-radius: 6px;
-  background: #f8ebc8;
-  appearance: none;
-}
-
-progress::-webkit-progress-bar {
-  background: #f8ebc8;
-}
-
-progress::-webkit-progress-value {
-  background: #a85f00;
-}
-
-progress::-moz-progress-bar {
-  background: #a85f00;
 }
 </style>

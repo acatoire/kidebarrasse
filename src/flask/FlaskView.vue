@@ -82,6 +82,9 @@ const labels = computed(() => {
 <style scoped>
 .flask {
   display: flex;
+  /* On the shared screen, both share the band with the rest */
+  flex: 3 1 330px;
+  min-width: 0;
   align-items: center;
   gap: 0.75rem;
   color: #fff;
@@ -231,6 +234,16 @@ li {
   white-space: nowrap;
 }
 
+/* A long name is cut, never its price */
+li span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+li span:last-child {
+  flex: none;
+}
+
 /* From the glass to the label */
 li::before {
   position: absolute;
@@ -251,5 +264,30 @@ li.reached {
 
 li.reached::before {
   background: var(--foam);
+}
+
+/* On a phone, the names need the room */
+@media (width < 30rem) {
+  .flask {
+    gap: 0.4rem;
+  }
+
+  p {
+    width: 4.1rem;
+    font-size: 0.95rem;
+  }
+
+  strong {
+    font-size: 2.2rem;
+  }
+
+  small {
+    white-space: normal;
+  }
+
+  li {
+    padding: 0 7px;
+    font-size: 0.83rem;
+  }
 }
 </style>

@@ -71,7 +71,7 @@ An adult who ticks a chore directly has nothing to confirm.
 - **What is earned stays earned**: goBilles are never taken away as a punishment. An adult can correct a mistake, and the
   correction shows in the history **(proposal)**.
 - They are never changed into euros, nor bought with euros, and they cannot be borrowed.
-- A family can rename its currency and choose its icon. The default is goBilles.
+- A family can rename its currency. The default is goBilles.
 
 ## 5. Rewards
 
@@ -198,9 +198,8 @@ Next to them: the goals of the week, what is waiting for an answer, the savings 
 |---|---|---|
 | Home | Adult | What is waiting, and ticking a chore in two taps |
 | Child's page | Everyone | The dashboard of one child, with "I did it" and "I would like…" |
-| Child mode | Child, on a parent's phone | The child's page, without settings or confirmation. Leaving it asks for the adult's code |
+| Child mode | Child, on a parent's phone | The child's page, without settings or confirmation. Leaving it asks for a code that the adult chooses when lending the phone |
 | Bank | Adult | Pocket money, other lines, savings and their rate, history |
-| Forecast | Everyone | The chart of one child: when the goal is reached, and what interest adds |
 | Simulator | Everyone | Playing with savings and loans, with made-up amounts and rates |
 | Catalogue | Adult | Chores, goals, rewards and prices: pick, change, add |
 | Settings | Adult | Children, adults, devices, currency, notifications |
@@ -251,16 +250,19 @@ e-mail address in the code. Checks run on GitHub's own machines, never on a pers
 
 ## 13. First version, and later
 
-**In the first version**, in this order **(proposal)**:
+**The first version is written** (2026-12-31): families, chores, goals, goBilles, the catalogue, rewards with their limits
+and timers, pocket money, savings with their rate and its limit, the shared screen, the page of each child, the simulator,
+linked devices, a phone lent to a child, and erasing everything. What was a **(proposal)** above was built that way, unless
+it is in this list:
 
-1. Family, children, base catalogue, goals and goBilles, on the parents' phones.
-2. The shop, the requests and the timer.
-3. Pocket money, savings with their rate, the forecast chart and the simulator.
-4. The dashboard, on linked devices.
-5. Notifications.
+- **Notifications** ([section 10](#10-notifications)) are not there. An adult sees what is waiting when they open the app.
+- An adult cannot give a date when they accept a reward.
+- The currency has a name of its own, but always looks like marbles.
+- Loans exist in the simulator only.
 
 **Later**
 
+- **Notifications**: one message in the evening for the chores, one at once for a reward.
 - **Ideas from other families**: see [section 6](#6-the-catalogue).
 - **Loans, in euros**: asked for by the child, accepted by an adult, paid back from each payment by a share fixed at the
   start, so that the child always receives something. One at a time, up to about three months of pocket money. The adult

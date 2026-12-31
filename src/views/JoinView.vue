@@ -3,14 +3,13 @@ import { ref, watch } from 'vue'
 
 import SeaHeader from '@/components/SeaHeader.vue'
 import SignInButton from '@/components/SignInButton.vue'
-import type { FamilyName } from '@/live/account'
 import router from '@/router'
 import { adult, joinFamily, readInvite } from '@/session'
 
-const { token } = defineProps<{ token: string }>()
+const { familyId, token } = defineProps<{ familyId: string; token: string }>()
 
-/** Undefined until the link was read, null when it no longer works. */
-const family = ref<FamilyName | null>()
+/** The name of the family: undefined until the link was read, null when it no longer works. */
+const family = ref<string | null>()
 const firstName = ref('')
 const failed = ref(false)
 
@@ -20,16 +19,15 @@ watch(
   async (id) => {
     if (!id) return
     firstName.value ||= adult.value?.suggestedFirstName ?? ''
-    family.value = await readInvite(token).catch(() => null)
+    family.value = await readInvite(familyId, token).catch(() => null)
   },
   { immediate: true },
 )
 
 async function join() {
-  if (!family.value) return
   failed.value = false
   try {
-    await joinFamily(token, family.value.id, firstName.value.trim())
+    await joinFamily(familyId, token, firstName.value.trim())
     await router.push({ name: 'parent' })
   } catch {
     failed.value = true
@@ -53,7 +51,7 @@ async function join() {
         nouveau.
       </p>
       <form v-else @submit.prevent="join">
-        <h2>{{ family.name }}</h2>
+        <h2>{{ family }}</h2>
         <p>Tu pourras valider les tâches et tout changer, comme les autres adultes.</p>
         <label class="field">
           Ton prénom

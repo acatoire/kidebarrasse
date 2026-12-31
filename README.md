@@ -4,7 +4,8 @@ A family dashboard for chores and pocket money. Children earn **goBilles**, a vi
 by helping at home, and spend them on console time, a ride to a friend's or a sleepover. Their pocket money, in euros,
 is kept next to it, like in a small family bank. The name is "Qui débarrasse ?" ("who clears the table?").
 
-- **Status**: just started. It can be tried with a made-up family. Accounts work on the emulators only: nothing is online.
+- **Status**: the first version is written. It can be tried with a made-up family. Nothing is online yet: accounts work on
+  the emulators only.
 - **Run locally**: Node 24, then `npm install` and `npm run dev` (http://localhost:5173).
 - **Deployed**: not deployed.
 
@@ -28,11 +29,15 @@ The whole family can also be shown on a shared screen: an old tablet, or the com
 - `npm run check` runs everything a pull request must pass: format, lint, types, tests, build.
 - **Try it**: the home page opens a made-up family (`src/demo/`), kept in memory. What is ticked on the parent's phone
   (`/parent`) shows on the shared screen (`/tableau-de-bord`), and reloading the page forgets it all.
-- **Where things are**: the rules of the game are plain functions in `src/family/rules.ts`. The screens only know the
-  interface `FamilyStore` (`src/family/types.ts`).
+- **Where things are**: the rules of the game are plain functions in `src/family/rules.ts`, those of the money in
+  `src/money/`. The screens only know the interface `FamilyStore` (`src/family/types.ts`): `src/demo/` is one version of it,
+  `src/live/` the one on Firestore.
+- **Two hands on the app**: `src/session.ts` says who looks at it. On a linked device, or a phone lent to a child, only the
+  screens of the children open.
 - `npm run dev:emulators` starts the app with accounts, on the Firebase emulators: it asks for an address in place of
   Google's window, and nothing reaches the real project. They need Java (`brew install openjdk`).
-- `npm run test:rules` tests `firestore.rules`, and `npm run test:e2e` plays the journey of two adults in browsers. Both
+- `npm run test:rules` tests `firestore.rules`, and `npm run test:e2e` plays whole journeys in browsers: two
+  adults, a tablet, pocket money, erasing a family. Both
   run on the emulators.
 - `npm run format` formats the code (not the Markdown).
 - `npm run build && npm run preview` serves the real build on http://localhost:4173: installation and offline use exist
@@ -47,9 +52,16 @@ The stack is Vue 3, Vite, TypeScript and Firebase: see [the stack note](docs/res
 - The project is `kidebarrasse`, on Axel's personal Google account, free plan. Its database is in Paris (`europe-west9`),
   which cannot be changed.
 - What is stored and who may read it is described in `firestore.rules`. **Merging does not publish the rules**:
-  `npx firebase-tools@16.0.1 deploy --only firestore:rules`. The ones online refuse everything for now.
-- To run the app on the real project, copy `.env.example` to `.env.local` and fill in the web key. Without it, the app only
-  offers the made-up family.
+  `npx firebase-tools@16.0.1 deploy --only firestore`. The ones online refuse everything for now.
+- To run the app on the real project, copy `.env.example` to `.env.local` and fill it in: the web key, and the name and
+  address of who answers for the personal data, which the privacy page shows. Without them, the app only offers the made-up
+  family.
+- **What a child has is kept twice**, on purpose: every movement in `lines`, never edited, and their sum in `totals`, so
+  that nobody has to read them all. The rules accept neither without the other.
+- **Pocket money and interest have no server**: the app of the first adult who opens it adds what fell since the last time,
+  each on its day, and only once (`src/money/dues.ts`).
+- **Personal data**: the privacy page (`src/views/PrivacyView.vue`) says what is kept, who sees it and for how long. It has
+  to stay true: change it with the code.
 
 ## Documents
 
