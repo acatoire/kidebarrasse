@@ -26,7 +26,14 @@ They earn nothing one by one. The small bonus comes at the first step of the wee
 | | Getting ready in the morning without a reminder | Se préparer le matin sans rappel | 3, then 5 | 3 | 8 |
 | | Brushing teeth without a reminder | Se brosser les dents sans rappel | 5, then 7 | 2 | 5 |
 | | Feeding the pet | Nourrir l'animal | 3, then 6 | 3 | 8 |
+| | Looking after the cat (bowl, litter tray) | S'occuper du chat | 3, then 5 | 4 | 10 |
 | | Watering the plants | Arroser les plantes | 1, then 2 | 2 | 4 |
+| | Emptying the dishwasher | Vider le lave-vaisselle | 2, then 3 | 4 | 8 |
+| | Cooking with a parent | Cuisiner avec un parent | 1, then 2 | 4 | 10 |
+| | Cooking alone | Cuisiner seul | 1, then 2 | 6 | 15 |
+
+Emptying the dishwasher and cooking are also in the extras: a family picks one or the other, or the same work would earn
+twice.
 
 ## Extras
 
