@@ -237,6 +237,7 @@ const PARTS = [
   'totals',
   'pauses',
   'pockets',
+  'pot',
 ]
 
 describe('someone outside the family', () => {
@@ -400,6 +401,68 @@ describe('movements', () => {
     await move(db, 'a', { goBilles: 15 }, { goBilles: 15 })
     await assertFails(setDoc(total, { ...EMPTY, goBilles: 500, lastLine: 'a' }))
     await assertFails(deleteDoc(total))
+  })
+})
+
+describe('the family pot', () => {
+  const at = (db: Firestore, path: string) => doc(db, `families/one/${path}`)
+  const item = (more = {}) => ({
+    kind: 'sale',
+    name: 'Le vélo trop petit',
+    childId: 'sacha',
+    amount: 0,
+    status: 'proposed',
+    day: '2026-12-31',
+    ...more,
+  })
+  /** A sale with its movement: `counted` is what the movement says, right or wrong. */
+  function sell(db: Firestore, id: string, amount: number, counted = amount, total = counted) {
+    const batch = writeBatch(db)
+    batch.set(at(db, `pot/${id}`), item({ amount, status: 'done' }))
+    batch.set(at(db, `lines/pot:${id}`), {
+      childId: 'family',
+      goBilles: 0,
+      euros: counted,
+      savings: 0,
+      reason: 'Le vélo trop petit',
+      day: '2026-12-31',
+      by: 'alix',
+      at: serverTimestamp(),
+    })
+    batch.set(at(db, 'totals/family'), { ...EMPTY, euros: total, lastLine: `pot:${id}` })
+    return batch.commit()
+  }
+  // A family made before the pot gets its total at the first sale
+  beforeEach(() => setDoc(at(as('alix'), 'totals/family'), EMPTY))
+
+  it('takes a sale with its movement, for the same amount', async () => {
+    const db = as('alix')
+    await assertSucceeds(setDoc(at(db, 'pot/bike'), item()))
+    await assertFails(updateDoc(at(db, 'pot/bike'), { status: 'done', amount: 4000 }))
+    await assertFails(sell(db, 'bike', 4000, 9000))
+    await assertSucceeds(sell(db, 'bike', 4000))
+    await assertFails(updateDoc(at(db, 'pot/bike'), { amount: 9000 }))
+    await assertFails(setDoc(at(db, 'pot/free'), item({ amount: 4000, status: 'done' })))
+    await assertFails(sell(as('zoe'), 'other', 4000))
+  })
+
+  it('lets a device propose or change its mind, not sell', async () => {
+    await link(as('alix'), 'one', 'tablet')
+    const tablet = device('tablet')
+    await assertSucceeds(setDoc(at(tablet, 'pot/bike'), item()))
+    await assertFails(setDoc(at(tablet, 'pot/rich'), item({ amount: 4000 })))
+    await assertFails(sell(tablet, 'bike', 4000))
+    await assertSucceeds(updateDoc(at(tablet, 'pot/bike'), { status: 'refused' }))
+    await assertFails(sell(as('alix'), 'bike', 4000))
+  })
+
+  it('stays when a child goes, and forgets whose things they were', async () => {
+    const db = as('alix')
+    await sell(db, 'bike', 4000)
+    for (const path of ['pot/bike', 'lines/pot:bike', 'totals/family']) {
+      await assertFails(deleteDoc(at(db, path)))
+    }
+    await assertSucceeds(updateDoc(at(db, 'pot/bike'), { childId: null }))
   })
 })
 

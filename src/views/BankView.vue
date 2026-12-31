@@ -4,10 +4,12 @@ import { computed, reactive, ref, toRaw, watch } from 'vue'
 import ChildTabs from '@/components/ChildTabs.vue'
 import EuroField from '@/components/EuroField.vue'
 import SeaHeader from '@/components/SeaHeader.vue'
+import WishFields from '@/components/WishFields.vue'
 import { balanceOf } from '@/family/rules'
-import type { Amounts, Line, Pocket, Wish } from '@/family/types'
+import type { Amounts, Line, Pocket } from '@/family/types'
 import { dayOf } from '@/family/week'
 import { firstPay, newPocket } from '@/money/dues'
+import { filled, toFill } from '@/money/wishes'
 import { useFamily, useStore } from '@/session'
 import { inEuros, longDay, WEEKDAYS } from '@/words'
 
@@ -88,16 +90,14 @@ const addByHand = () =>
 // ── Pocket money, chest and wishes
 
 const today = dayOf(new Date())
-const NO_WISH: Wish = { name: '', price: 0 }
-const MOST_WISHES = 3
 function editable(pocket: Pocket) {
   const { nextPay, goal, wishes, ...rest } = structuredClone(toRaw(pocket))
   return {
     ...rest,
     /** 0 for Monday. */
     weekday: nextPay ? (new Date(`${nextPay}T12:00:00`).getDay() + 6) % 7 : 5,
-    goal: goal ?? { ...NO_WISH },
-    wishes: Array.from({ length: MOST_WISHES }, (_, i) => wishes[i] ?? { ...NO_WISH }),
+    goal: goal ?? { name: '', price: 0 },
+    wishes: toFill(wishes),
   }
 }
 const pocketOf = (childId: string) => family.value.pockets[childId] ?? newPocket(today)
@@ -107,7 +107,6 @@ watch(chosen, (childId) => {
   message.value = ''
 })
 
-const isWish = ({ name, price }: Wish) => name.trim() !== '' && price > 0
 const next = computed(() => pocketOf(chosen.value).nextPay)
 
 function savePocket() {
@@ -126,8 +125,8 @@ function savePocket() {
         nextPay: rest.amount > 0 ? date : null,
         // Its own date may have moved since the form was opened
         nextInterest: before.nextInterest,
-        goal: isWish(goal) ? { ...goal, name: goal.name.trim() } : null,
-        wishes: wishes.filter(isWish).map((wish) => ({ ...wish, name: wish.name.trim() })),
+        goal: filled([goal])[0] ?? null,
+        wishes: filled(wishes),
       }),
     "C'est enregistré.",
   )
@@ -236,14 +235,7 @@ const cost = computed(() => {
 
       <h2>Ses envies</h2>
       <p>Elles sont dessinées à côté de la fiole de pièces.</p>
-      <fieldset v-for="(wish, i) in form.wishes" :key="i">
-        <legend>Envie {{ i + 1 }}</legend>
-        <label class="field">
-          Quoi
-          <input v-model="wish.name" maxlength="40" />
-        </label>
-        <EuroField v-model="wish.price" label="Prix" />
-      </fieldset>
+      <WishFields v-model="form.wishes" />
       <button class="button">Enregistrer</button>
     </form>
 

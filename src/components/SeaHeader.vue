@@ -25,7 +25,7 @@ svg {
   width: 100%;
   height: 2.75rem;
   /* No hairline between the two on some screens */
-  margin-top: -1px;
+  margin-block: -1px;
   background: var(--sky);
 }
 

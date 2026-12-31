@@ -181,6 +181,43 @@ test('pocket money falls on its day, once for two phones', async ({ browser }) =
   await expect(flask(billie, 'Sacha', 'euros')).toHaveText('9')
 })
 
+test('a child proposes on the tablet, an adult sells, and both see the pot', async ({
+  browser,
+}) => {
+  const alix = await parent(browser, 'alix', 'La brocante', ['Sacha', 'Lou'])
+  const tablet = await person(browser)
+  await tablet.goto('/appareil')
+  await tablet.getByRole('button', { name: 'Préparer cet appareil' }).click()
+  await alix.goto(await tablet.getByLabel('Ou ouvre cette adresse').inputValue())
+  await alix.getByRole('button', { name: 'Relier' }).click()
+
+  await tablet.getByRole('link', { name: 'La cagnotte de la famille' }).click()
+  await tablet.getByRole('button', { name: 'Lou', exact: true }).click()
+  await tablet.getByLabel("Qu'est-ce qu'on pourrait vendre ?").fill('Mes rollers')
+  await tablet.getByRole('button', { name: 'Proposer' }).click()
+  await expect(tablet.getByText('Proposé par Lou')).toBeVisible()
+
+  await go(alix, 'Parent')
+  await go(alix, '1 objet proposé à la vente')
+  await alix.getByLabel('Vendu à').fill('25')
+  await alix.getByRole('button', { name: 'Vendu : Mes rollers' }).click()
+  await expect(alix.getByText('une idée de Lou')).toBeVisible()
+  const pot = (page: Page) => page.locator('.flask strong')
+  await expect(pot(tablet)).toHaveText('25')
+
+  // Something else, then what they did with it
+  const note = alix.locator('form', { hasText: 'Noter pour la cagnotte' })
+  await note.getByLabel('Quoi').selectOption('spending')
+  await note.getByLabel('Pour quoi').fill('Des glaces')
+  await note.getByLabel('Combien').fill('100')
+  await note.getByRole('button', { name: 'Noter' }).click()
+  await expect(alix.getByText("Il n'y a pas assez dans la cagnotte.")).toBeVisible()
+  await note.getByLabel('Combien').fill('10')
+  await note.getByRole('button', { name: 'Noter' }).click()
+  await expect(pot(tablet)).toHaveText('15')
+  await expect(tablet.getByText('Des glaces')).toBeVisible()
+})
+
 test('a family and an account can be erased', async ({ browser }) => {
   const alix = await parent(browser, 'alix', 'Pour finir', ['Sacha', 'Lou'])
   await tick(alix, 'Sacha', 'Laver la voiture')

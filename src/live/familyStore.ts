@@ -8,6 +8,7 @@ import {
   query,
   runTransaction,
   serverTimestamp,
+  getDoc,
   setDoc,
   Timestamp,
   updateDoc,
@@ -18,6 +19,7 @@ import {
   type Transaction,
 } from 'firebase/firestore'
 
+import { newProposal, POT, potLine } from '@/family/pot'
 import {
   endOf,
   extraLine,
@@ -29,7 +31,7 @@ import {
   plus,
   requestLine,
 } from '@/family/rules'
-import type { Chore, Day, Family, FamilyStore, Line, Stop } from '@/family/types'
+import type { Chore, Day, Family, FamilyStore, Line, PotItem, Stop } from '@/family/types'
 import { addDays, addMonths, dayOf, weekOf } from '@/family/week'
 import { newPocket, nextDue } from '@/money/dues'
 
@@ -48,6 +50,8 @@ import { auth, db } from './firebase'
 const RECENT = 35
 /** How many movements the history shows. */
 const HISTORY = 100
+/** How many sales and spendings the family pot shows. */
+const POT_SHOWN = 60
 
 const newId = () => crypto.randomUUID()
 
@@ -146,6 +150,22 @@ export function createFamilyStore(familyId: string, as: 'adult' | 'device'): Fam
 
   const isReport = (id: string) => known().reports.some((report) => report.id === id)
 
+  /** Counts a sale or a spending, once, with its movement. */
+  async function settle({ id, ...item }: PotItem) {
+    // The families made before the pot existed have no total for it
+    const totalRef = at('totals', POT)
+    if (!(await getDoc(totalRef)).exists()) await setDoc(totalRef, EMPTY_TOTAL)
+    await transact(async (transaction) => {
+      const itemRef = at('pot', id)
+      const before = (await transaction.get(itemRef)).data()
+      if (before && before.status !== 'proposed') return
+      const { add } = await ledger(transaction, POT)
+      const done = { ...item, status: 'done', day: today() } as const
+      add(potLine({ ...done, id }, act()))
+      transaction.set(itemRef, done)
+    })
+  }
+
   /** What moved in the chest of a child since a day. */
   async function movesSince(childId: string, day: Day) {
     const found = await getDocs(query(within(familyId, 'lines'), where('day', '>=', day)))
@@ -192,6 +212,7 @@ export function createFamilyStore(familyId: string, as: 'adult' | 'device'): Fam
         'pauses',
         'balances',
         'pockets',
+        'pot',
         'adults',
         'devices',
       ] as const
@@ -252,6 +273,7 @@ export function createFamilyStore(familyId: string, as: 'adult' | 'device'): Fam
           gone,
         ),
         list(within(familyId, 'pauses'), 'pauses'),
+        list(query(within(familyId, 'pot'), orderBy('day', 'desc'), limit(POT_SHOWN)), 'pot'),
         byChild(within(familyId, 'totals'), 'balances'),
         byChild(within(familyId, 'pockets'), 'pockets'),
         ...(as === 'adult'
@@ -274,6 +296,17 @@ export function createFamilyStore(familyId: string, as: 'adult' | 'device'): Fam
     async refuse(id) {
       await updateDoc(at(isReport(id) ? 'reports' : 'requests', id), { status: 'refused' })
     },
+    async propose(childId, name) {
+      const { id, ...item } = newProposal(newId(), childId, name, today())
+      await setDoc(at('pot', id), item)
+    },
+    async keep(id) {
+      await updateDoc(at('pot', id), { status: 'refused' })
+    },
+    sell: ({ id = newId(), name, childId }, amount) =>
+      settle({ ...newProposal(id, childId, name, today()), amount }),
+    spend: (name, amount) =>
+      settle({ ...newProposal(newId(), null, name, today()), kind: 'spending', amount }),
 
     tick: (childId, choreId) => confirm(newId(), { childId, choreId, day: today() }),
     async accept(ids) {

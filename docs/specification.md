@@ -124,6 +124,19 @@ the child.
   adult opens the chest when the goal is reached, or before if the child changes their mind **(proposal)**.
 - The balance never goes below zero **(proposal)**.
 
+### The family pot
+
+A pot apart, for all the children together: what the family sells second-hand goes into it. It is asked for by Axel on
+2026-12-31, so that a child thinks "I do not need this any more, I can sell it".
+
+- **A child proposes** something to sell, on any screen, without a code. An adult says how much it brought once it is sold,
+  or that it is kept.
+- **An adult can note a sale directly**, and what the family spent.
+- The pot has its own flask, with coins that stack up, and up to three common wishes drawn next to it. The shared screen
+  shows what it holds and what is missing for the next wish.
+- It belongs to nobody in particular: it is not split between the children, and it earns no interest. The list says who had
+  the idea.
+
 ### Interest on savings
 
 Two settings for each child's chest, which work together:

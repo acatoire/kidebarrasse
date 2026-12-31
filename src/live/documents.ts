@@ -14,6 +14,7 @@ import type {
   Line,
   Pause,
   Pocket,
+  PotItem,
   Report,
   Request,
   Reward,
@@ -73,8 +74,9 @@ export interface Collections {
   /** The sum of the lines, by child. */
   totals: Amounts & { lastLine: string | null }
   pauses: Pause
-  /** By child. */
+  /** By child, or for the family pot. */
   pockets: Pocket
+  pot: Stored<PotItem>
 }
 
 export type Part = keyof Collections
@@ -92,6 +94,7 @@ export const PARTS = [
   'totals',
   'pauses',
   'pockets',
+  'pot',
   'adults',
 ] as const satisfies Part[]
 

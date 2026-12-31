@@ -168,6 +168,37 @@ it('notes a gift, and says no to more than there is', async () => {
   expect(amount()).toContain('197,50')
 })
 
+it('puts what is sold in the family pot, and shows it on the shared screen', async () => {
+  const { show } = await start()
+  const { screen: shared } = await dashboard(show)
+  const { screen } = await show(import('../PotView.vue'))
+  const words = (text: string) => text.replace(/\s+/g, ' ')
+  expect(words(shared.get('.pot').text())).toContain('87 € Encore 43 € pour : Karting')
+  await screen.get('[aria-labelledby="proposed"] form input').setValue('20')
+  await screen.get('[aria-labelledby="proposed"] form').trigger('submit')
+  await flushPromises()
+  expect(words(shared.get('.pot').text())).toContain('107 € Encore 23 € pour : Karting')
+  const latest = words(screen.get('[aria-labelledby="settled"] li').text())
+  expect(latest).toContain('une idée de Lou')
+  expect(latest).toContain('+20 €')
+  expect(screen.find('[aria-labelledby="proposed"]').exists()).toBe(false)
+})
+
+it('lets a child propose something to sell, and leaves the amounts to adults', async () => {
+  const { session, show } = await start()
+  session.lend('4321')
+  const { screen, tap } = await show(import('../PotView.vue'))
+  await tap('Noé')
+  const form = screen.get('form')
+  await form.get('input').setValue('Ma guitare')
+  await form.trigger('submit')
+  await flushPromises()
+  const list = screen.get('[aria-labelledby="proposed"]')
+  expect(list.text()).toContain('Proposé par Noé')
+  expect(list.find('form').exists()).toBe(false)
+  expect(screen.text()).not.toContain('Noter pour la cagnotte')
+})
+
 it('adds a line of the base catalogue, and takes one out', async () => {
   const { show } = await start()
   const { screen } = await show(import('../CatalogueView.vue'))
