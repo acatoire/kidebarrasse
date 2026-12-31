@@ -1,0 +1,77 @@
+/* The sea: the sky above, the water below, darker as it gets deeper, and the sand at the bottom */
+:root {
+  --sky: #ddf1f0;
+  --foam: #f6fbf9;
+  --shallow: #176f88;
+  --water: #12627a;
+  --deep: #0d5069;
+  --abyss: #083a52;
+  --sand: #ebcf8e;
+  --ink: #08293b;
+  --ink-soft: #2f5261;
+  --mist: #cde8ea;
+  --coral: #f26a4b;
+  --wood: #3b2310;
+
+  --title-font: 'Lilita One', 'Arial Black', sans-serif;
+
+  background: var(--water);
+  color: var(--ink);
+  font-family: 'Atkinson Hyperlegible', Verdana, sans-serif;
+  font-size: 1.125rem;
+  line-height: 1.35;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1,
+h2 {
+  font-family: var(--title-font);
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+button {
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 4px solid #f2b632;
+  outline-offset: 2px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  padding: 0.25rem 1.25rem;
+  border: 0;
+  border-radius: 1.5rem;
+  background: var(--coral);
+  color: var(--ink);
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+
+.button.dark {
+  background: var(--ink);
+  color: #fff;
+}
