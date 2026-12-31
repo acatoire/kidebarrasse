@@ -1,7 +1,7 @@
 import { watch } from 'vue'
 import { createRouter, createWebHistory, type RouteLocationNormalized } from 'vue-router'
 
-import { adult, forChildren, nextPage, restore, session } from '@/session'
+import { adult, forChildren, nextPage, restore, session, startDemo } from '@/session'
 import HomeView from '@/views/HomeView.vue'
 
 declare module 'vue-router' {
@@ -21,6 +21,17 @@ const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
     { path: '/', name: 'home', component: HomeView },
+    {
+      // A link to send to anyone: it opens the made-up family at once, without an account
+      path: '/essai',
+      name: 'trial',
+      component: HomeView,
+      beforeEnter: async () => {
+        // Not from a tablet of the house, nor from a phone lent to a child
+        if (!forChildren.value) await startDemo()
+        return { name: nextPage.value }
+      },
+    },
     {
       path: '/tableau-de-bord',
       name: 'dashboard',

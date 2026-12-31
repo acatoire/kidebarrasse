@@ -218,6 +218,24 @@ test('a child proposes on the tablet, an adult sells, and both see the pot', asy
   await expect(tablet.getByText('Des glaces')).toBeVisible()
 })
 
+test('anyone can try a made-up family, and nothing is kept nor sent', async ({ page }) => {
+  const sent: string[] = []
+  page.on('request', (request) => {
+    if (!request.url().startsWith('http://localhost')) sent.push(request.url())
+  })
+  await page.goto('/essai')
+  await expect(page.getByRole('heading', { name: '3 réponses à donner' })).toBeVisible()
+  await page.getByRole('button', { name: 'Oui à tout' }).click()
+  await tick(page, 'Lou', 'Laver la voiture')
+  await go(page, 'Écran commun')
+  await expect(flask(page, 'Lou', 'goBilles')).toHaveText('28')
+  expect(sent).toEqual([])
+  expect(await page.evaluate(() => localStorage.length)).toBe(0)
+  // Opened again, it starts from the beginning
+  await page.goto('/essai')
+  await expect(page.getByRole('heading', { name: '3 réponses à donner' })).toBeVisible()
+})
+
 test('a family and an account can be erased', async ({ browser }) => {
   const alix = await parent(browser, 'alix', 'Pour finir', ['Sacha', 'Lou'])
   await tick(alix, 'Sacha', 'Laver la voiture')
