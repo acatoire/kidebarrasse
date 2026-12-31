@@ -1,0 +1,255 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+
+import { CAPACITY, coins, marbles, spread, unitValue, type Content } from './fill'
+
+const props = defineProps<{
+  content: Content
+  amount: number
+  /** What the amount is counted in: goBilles, euros. */
+  unit: string
+  /** What the child can get, at the height of its price. */
+  marks: { name: string; price: number }[]
+}>()
+
+// In pixels, as drawn below
+const SIZE = {
+  marbles: { row: 15.6, column: 18, full: (CAPACITY.marbles * 15.6 * 2) / 7 },
+  coins: { row: 5.4, column: 24, full: (CAPACITY.coins * 5.4) / 3 },
+} as const
+const LABEL = { height: 34, gap: 37, top: 207 }
+
+const value = computed(() =>
+  unitValue(props.content, Math.max(props.amount, ...props.marks.map(({ price }) => price))),
+)
+
+const pieces = computed(() => {
+  const { row, column } = SIZE[props.content]
+  const count = Math.max(0, Math.floor(props.amount / value.value))
+  return (props.content === 'marbles' ? marbles : coins)(count).map((piece) => ({
+    look: piece.look,
+    left: `${piece.x * column}px`,
+    bottom: `${piece.row * row}px`,
+  }))
+})
+
+const labels = computed(() => {
+  const most = CAPACITY[props.content] * value.value
+  const heights = props.marks.map(({ price }) => 6 + (price / most) * SIZE[props.content].full)
+  const placed = spread(heights, LABEL.gap, LABEL.top)
+  return props.marks.map((mark, i) => ({
+    ...mark,
+    reached: props.amount >= mark.price,
+    bottom: `${placed[i]! - LABEL.height / 2}px`,
+  }))
+})
+</script>
+
+<template>
+  <div class="flask">
+    <p>
+      <strong>{{ Math.floor(amount).toLocaleString('fr-FR') }}</strong>
+      {{ unit }}
+      <small v-if="content === 'coins'">1 pièce = {{ value }} €</small>
+      <small v-else-if="value > 1">1 bille = {{ value }}</small>
+    </p>
+    <div class="glass" aria-hidden="true">
+      <div class="cork"></div>
+      <div class="neck"></div>
+      <div class="body">
+        <span
+          v-for="({ look, left, bottom }, i) in pieces"
+          :key="i"
+          :class="[content, `look-${look}`]"
+          :style="{ left, bottom }"
+        ></span>
+      </div>
+    </div>
+    <ul>
+      <li
+        v-for="{ name, price, reached, bottom } in labels"
+        :key="name"
+        :class="{ reached }"
+        :style="{ bottom }"
+      >
+        <span>{{ name }}</span>
+        <span>{{ price }}<template v-if="content === 'coins'"> €</template></span>
+      </li>
+    </ul>
+  </div>
+</template>
+
+<style scoped>
+.flask {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #fff;
+}
+
+p {
+  flex: none;
+  width: 5rem;
+  text-align: right;
+}
+
+strong {
+  display: block;
+  font-family: var(--title-font);
+  font-size: 3rem;
+  font-weight: 400;
+  line-height: 1;
+}
+
+small {
+  display: block;
+  color: var(--mist);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.glass {
+  position: relative;
+  flex: none;
+  width: 80px;
+  height: 224px;
+}
+
+.cork,
+.neck,
+.body {
+  position: absolute;
+}
+
+.cork {
+  top: 0;
+  left: 21px;
+  width: 38px;
+  height: 17px;
+  border-radius: 6px 6px 3px 3px;
+  background: #b98048;
+}
+
+.neck {
+  top: 12px;
+  left: 15px;
+  width: 50px;
+  height: 18px;
+  border: 4px solid var(--mist);
+  border-bottom: 0;
+  border-radius: 7px 7px 0 0;
+}
+
+.body {
+  inset: 26px 0 0;
+  overflow: hidden;
+  border: 4px solid var(--mist);
+  border-radius: 22px 22px 13px 13px;
+  background: var(--abyss);
+}
+
+.body span {
+  position: absolute;
+}
+
+.marbles {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--glass);
+  box-shadow:
+    inset -3px -3px 5px rgb(8 41 59 / 38%),
+    inset 3px 3px 3px rgb(255 255 255 / 60%);
+}
+
+.marbles.look-0 {
+  --glass: #f26a4b;
+}
+
+.marbles.look-1 {
+  --glass: #5cc6cc;
+}
+
+.marbles.look-2 {
+  --glass: #93d47f;
+}
+
+.marbles.look-3 {
+  --glass: #c7a0ea;
+}
+
+.marbles.look-4 {
+  --glass: #f8f1dc;
+}
+
+/* Seen from the edge. Nobody stacks coins perfectly: each look is a little to one side */
+.coins {
+  width: 22px;
+  height: 5.4px;
+  margin-left: 1px;
+  border: solid #dda02a;
+  border-width: 0 2px;
+  border-bottom: 1px solid #a85f00;
+  border-radius: 2px;
+  background: #f7c64e;
+}
+
+.coins.look-1,
+.coins.look-4 {
+  margin-left: 2px;
+}
+
+.coins.look-2 {
+  margin-left: 0;
+}
+
+ul {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  max-width: 17.5rem;
+  height: 224px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  position: absolute;
+  right: 0;
+  left: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  height: 34px;
+  padding: 0 8px;
+  border: 2px solid #a6d3da;
+  border-radius: 17px;
+  font-size: 0.94rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* From the glass to the label */
+li::before {
+  position: absolute;
+  right: 100%;
+  width: 14px;
+  height: 4px;
+  margin-right: 7px;
+  border-radius: 2px;
+  background: #a6d3da;
+  content: '';
+}
+
+li.reached {
+  border-color: var(--foam);
+  background: var(--foam);
+  color: var(--ink);
+}
+
+li.reached::before {
+  background: var(--foam);
+}
+</style>

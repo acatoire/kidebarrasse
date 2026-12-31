@@ -4,7 +4,7 @@ A family dashboard for chores and pocket money. Children earn **goBilles**, a vi
 by helping at home, and spend them on console time, a ride to a friend's or a sleepover. Their pocket money, in euros,
 is kept next to it, like in a small family bank. The name is "Qui débarrasse ?" ("who clears the table?").
 
-- **Status**: just started, no real family can use it yet.
+- **Status**: just started. It can be tried with a made-up family; no real one can use it yet.
 - **Run locally**: Node 24, then `npm install` and `npm run dev` (http://localhost:5173).
 - **Deployed**: not deployed.
 
@@ -26,6 +26,10 @@ The whole family can also be shown on a shared screen: an old tablet, or the com
 ## Work on it
 
 - `npm run check` runs everything a pull request must pass: format, lint, types, tests, build.
+- **Try it**: the home page opens a made-up family (`src/demo/`), kept in memory. What is ticked on the parent's phone
+  (`/parent`) shows on the shared screen (`/tableau-de-bord`), and reloading the page forgets it all.
+- **Where things are**: the rules of the game are plain functions in `src/family/rules.ts`. The screens only know the
+  interface `FamilyStore` (`src/family/types.ts`).
 - `npm run format` formats the code (not the Markdown).
 - `npm run build && npm run preview` serves the real build on http://localhost:4173: installation and offline use exist
   only there.
