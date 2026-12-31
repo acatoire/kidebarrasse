@@ -1,0 +1,41 @@
+<script setup lang="ts">
+import type { Step } from '@/family/types'
+
+const { done, steps } = defineProps<{ done: number; steps: Step[] }>()
+</script>
+
+<template>
+  <span role="img" :aria-label="`${done} fois sur ${steps.at(-1)?.times ?? 0}`">
+    <i
+      v-for="n in steps.at(-1)?.times ?? 0"
+      :key="n"
+      :class="{ filled: n <= done, bonus: steps.some(({ times }) => times === n) }"
+    ></i>
+  </span>
+</template>
+
+<style scoped>
+span {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+i {
+  width: 18px;
+  height: 18px;
+  border: 3px solid var(--mist);
+  border-radius: 50%;
+}
+
+/* The times that give a bonus */
+.bonus {
+  width: 26px;
+  height: 26px;
+}
+
+.filled {
+  background: var(--foam);
+}
+</style>
