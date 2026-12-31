@@ -36,8 +36,11 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      # The emulators need a recent Java, already on the machine but not the default one
-      - run: echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+      # The emulators ask for a recent Java
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
       - run: npm run test:rules
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e -- --trace off
