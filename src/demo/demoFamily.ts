@@ -21,11 +21,14 @@ import { newPocket, nextDue } from '@/money/dues'
 const PARENT = { id: 'demo-parent', firstName: 'Camille' }
 const euros = (amount: number) => amount * 100
 
-/** What each child had before this week, in goBilles, euros and savings. */
+/**
+ * What each child had before this week, in goBilles, euros and savings. The flask is for the small things of every day,
+ * the chest for the big one: it holds much more.
+ */
 const BEFORE: Record<string, [number, number, number]> = {
-  sacha: [28, 185, 90],
-  lou: [4, 22, 12],
-  noe: [21, 320, 60],
+  sacha: [28, 24, 340],
+  lou: [4, 7, 320],
+  noe: [21, 38, 620],
 }
 
 /** What was already done this week: child, chore, how many times. */
@@ -59,17 +62,18 @@ function pocketsOf(today: string): Record<string, Pocket> {
       ...monthly,
       amount: euros(20),
       toChest: euros(10),
-      rate: 2,
-      goal: wish('Vélo', 250),
-      wishes: [wish('Casque', 30), wish('Skate', 130), wish('PlayStation', 500)],
+      rate: 1,
+      goal: wish('PlayStation', 500),
+      wishes: [wish('Une BD', 12), wish('Casque', 30), wish('Maquette', 45)],
     },
     lou: {
       ...start,
-      amount: euros(2),
+      amount: euros(4),
+      toChest: euros(2),
       pace: 'week',
       nextPay: addDays(weekOf(today), 7),
-      goal: wish('Trottinette', 60),
-      wishes: [wish('Puzzle', 18), wish('Ballon', 40), wish('Rollers', 90)],
+      goal: wish('Vélo', 500),
+      wishes: [wish('Autocollants', 5), wish('Puzzle', 12), wish('Ballon', 20)],
     },
     [POT]: {
       ...start,
@@ -77,11 +81,11 @@ function pocketsOf(today: string): Record<string, Pocket> {
     },
     noe: {
       ...monthly,
-      amount: euros(25),
-      toChest: euros(5),
-      rate: 1,
-      goal: wish('Guitare', 80),
-      wishes: [wish('Sac à dos', 35), wish('Montre', 140), wish('Steam Deck', 450)],
+      amount: euros(30),
+      toChest: euros(20),
+      rate: 0.5,
+      goal: wish('Ordinateur', 1000),
+      wishes: [wish('Un livre', 15), wish('Sac à dos', 35), wish('Montre', 50)],
     },
   }
 }
