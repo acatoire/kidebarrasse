@@ -4,8 +4,8 @@ A family dashboard for chores and pocket money. Children earn **goBilles**, a vi
 by helping at home, and spend them on console time, a ride to a friend's or a sleepover. Their pocket money, in euros,
 is kept next to it, like in a small family bank. The name is "Qui débarrasse ?" ("who clears the table?").
 
-- **Status**: specification only, no code yet.
-- **Run locally**: nothing to run yet.
+- **Status**: just started, no real family can use it yet.
+- **Run locally**: Node 24, then `npm install` and `npm run dev` (http://localhost:5173).
 - **Deployed**: not deployed.
 
 ## How it works
@@ -22,6 +22,17 @@ GoBilles and euros never mix: neither can be changed into the other.
 
 Children have no account, no e-mail address and no password, and do not need a device: a parent's phone is enough.
 The whole family can also be shown on a shared screen: an old tablet, or the computer in the living room.
+
+## Work on it
+
+- `npm run check` runs everything a pull request must pass: format, lint, types, tests, build.
+- `npm run format` formats the code (not the Markdown).
+- `npm run build && npm run preview` serves the real build on http://localhost:4173: installation and offline use exist
+  only there.
+- The PNG icons in `public/` are exports of `public/icon.svg`: export them again when it changes.
+- TypeScript stays on version 6 until `vue-tsc` supports 7.
+
+The stack is Vue 3, Vite, TypeScript and, soon, Firebase: see [the stack note](docs/research/03-stack/stack.md).
 
 ## Documents
 

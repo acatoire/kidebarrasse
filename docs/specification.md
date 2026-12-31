@@ -227,10 +227,11 @@ in daylight and in the evening.
 - Before opening to families we do not know: a privacy page, and a check of what the law asks for when an app holds data
   about minors.
 
-## 12. Technical direction (proposal)
+## 12. Technical direction
 
 A web app that can be installed on a phone, a tablet or a computer (PWA), in TypeScript with Vue, and Firebase for the
-accounts and the data. The aim is to stay within the free plans. To settle before writing code:
+accounts and the data: see [the stack](research/03-stack/stack.md). The aim is to stay within the free plans. To settle
+along the way:
 
 - **Linked devices.** They have no Google account, but the database rules must recognise them. Firebase's anonymous
   sign-in gives a device a technical identity, which an adult adds to the family. The rules then let it read the family,
