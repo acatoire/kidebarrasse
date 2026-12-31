@@ -36,4 +36,14 @@ svg {
 .near {
   fill: var(--water-top, var(--water));
 }
+
+@media (width < 30rem) {
+  header {
+    padding: 0.7rem 1rem 0;
+  }
+
+  svg {
+    height: 1.5rem;
+  }
+}
 </style>

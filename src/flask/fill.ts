@@ -5,9 +5,9 @@ export const CAPACITY = { marbles: 40, coins: 100 } as const
 
 export type Content = keyof typeof CAPACITY
 
-/** What one marble or one coin is worth, so that the largest amount still fits: 1, 2, 5, 10, 20… */
+/** What one marble or one coin is worth, so that the largest amount still fits: 1, 2, 5, 10, 20… Coins start at 0.1. */
 export function unitValue(content: Content, largest: number): number {
-  for (let power = 1; ; power *= 10) {
+  for (let power = content === 'coins' ? 0.1 : 1; ; power *= 10) {
     const value = [1, 2, 5].map((n) => n * power).find((n) => largest <= n * CAPACITY[content])
     if (value) return value
   }

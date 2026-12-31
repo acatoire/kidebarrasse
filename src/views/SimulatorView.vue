@@ -180,14 +180,6 @@ header {
   background: var(--sky);
 }
 
-h1 {
-  font-size: 2.4rem;
-}
-
-h2 {
-  font-size: 1.75rem;
-}
-
 /* Between the sky and the sand, so that nobody takes it for the bank, under the water */
 header + svg {
   display: block;

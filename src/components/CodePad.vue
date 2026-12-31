@@ -59,10 +59,6 @@ dialog::backdrop {
   background: rgb(7 47 69 / 85%);
 }
 
-h2 {
-  font-size: 1.9rem;
-}
-
 .dots {
   display: flex;
   gap: 0.75rem;

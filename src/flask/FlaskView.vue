@@ -25,7 +25,8 @@ const value = computed(() =>
 
 const pieces = computed(() => {
   const { row, column } = SIZE[props.content]
-  const count = Math.max(0, Math.floor(props.amount / value.value))
+  // 0.3 / 0.1 is a little less than 3
+  const count = Math.max(0, Math.floor(props.amount / value.value + 1e-9))
   return (props.content === 'marbles' ? marbles : coins)(count).map((piece) => ({
     look: piece.look,
     left: `${piece.x * column}px`,
@@ -50,7 +51,9 @@ const labels = computed(() => {
     <p>
       <strong>{{ Math.floor(amount).toLocaleString('fr-FR') }}</strong>
       {{ unit }}
-      <small v-if="content === 'coins'">1 pièce = {{ value }} €</small>
+      <small v-if="content === 'coins'">
+        1 pièce = {{ value < 1 ? `${Math.round(value * 100)} c` : `${value} €` }}
+      </small>
       <small v-else-if="value > 1">1 bille = {{ value }}</small>
     </p>
     <div class="glass" aria-hidden="true">
@@ -266,28 +269,51 @@ li.reached::before {
   background: var(--foam);
 }
 
-/* On a phone, the names need the room */
+/* On a phone, both flasks side by side: the amount above, the glass and its names smaller */
 @media (width < 30rem) {
   .flask {
-    gap: 0.4rem;
+    flex: 1 1 9rem;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.25rem;
+    align-content: start;
   }
 
   p {
-    width: 4.1rem;
-    font-size: 0.95rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    width: 100%;
+    min-height: 3.2rem;
+    column-gap: 0.35rem;
+    align-content: start;
+    text-align: left;
   }
 
   strong {
-    font-size: 2.2rem;
+    font-size: 1.9rem;
   }
 
   small {
-    white-space: normal;
+    flex-basis: 100%;
+    font-size: 0.8rem;
+  }
+
+  .glass,
+  ul {
+    zoom: 0.75;
   }
 
   li {
-    padding: 0 7px;
-    font-size: 0.83rem;
+    left: 5px;
+    gap: 3px;
+    padding: 0 5px;
+    font-size: 15.5px;
+    letter-spacing: -0.01em;
+  }
+
+  li::before {
+    width: 8px;
+    margin-right: 5px;
   }
 }
 </style>

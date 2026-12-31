@@ -129,7 +129,7 @@ const saveWishes = () =>
           </li>
         </ul>
       </section>
-      <form v-if="!forChildren" class="panel" @submit.prevent="saveWishes">
+      <form v-if="!forChildren" class="panel wishes" @submit.prevent="saveWishes">
         <h2>Nos envies</h2>
         <p>Ce qu'on pourrait s'offrir tous ensemble. Elles sont dessinées à côté de la fiole.</p>
         <WishFields v-model="wishes" />
@@ -204,14 +204,6 @@ const saveWishes = () =>
 </template>
 
 <style scoped>
-h1 {
-  font-size: 2.4rem;
-}
-
-h2 {
-  font-size: 1.6rem;
-}
-
 main {
   display: flex;
   flex-wrap: wrap;
@@ -292,5 +284,30 @@ small {
   color: var(--ink-soft);
   font-size: 0.95rem;
   font-weight: 400;
+}
+
+@media (width < 30rem) {
+  main {
+    gap: 0.9rem;
+    padding: 0.5rem 0.75rem 1.25rem;
+  }
+
+  /* One column: what is set once comes last */
+  main {
+    flex-direction: column;
+  }
+
+  .column {
+    display: contents;
+  }
+
+  .wishes {
+    order: 1;
+  }
+
+  .sand {
+    padding: 0.9rem;
+    border-radius: 1.1rem;
+  }
 }
 </style>

@@ -34,20 +34,19 @@ function check(code: string) {
     <RouterLink :to="{ name: 'device' }">Cet appareil</RouterLink>
   </nav>
   <nav v-else-if="session && !forChildren" aria-label="Famille">
-    <template v-if="session.demo">
-      <span>Famille inventée, rien n'est enregistré</span>
+    <div v-if="session.demo" class="family">
+      <span>Famille inventée<span class="more">, rien n'est enregistré</span></span>
       <button type="button" @click="leaveDemo">Quitter l'essai</button>
-    </template>
-    <select
-      v-else-if="adult && adult.families.length > 1"
-      aria-label="Famille"
-      :value="session.family.id"
-      @change="choose"
-    >
-      <option v-for="{ id, name } in adult.families" :key="id" :value="id">{{ name }}</option>
-    </select>
+    </div>
+    <div v-else-if="adult && adult.families.length > 1" class="family">
+      <select aria-label="Famille" :value="session.family.id" @change="choose">
+        <option v-for="{ id, name } in adult.families" :key="id" :value="id">{{ name }}</option>
+      </select>
+    </div>
     <RouterLink :to="{ name: 'parent' }">Parent</RouterLink>
-    <RouterLink :to="{ name: 'dashboard' }">Écran commun</RouterLink>
+    <RouterLink :to="{ name: 'dashboard' }" aria-label="Écran commun"
+      >Écran<span class="more"> commun</span></RouterLink
+    >
     <RouterLink :to="{ name: 'pot' }">Cagnotte</RouterLink>
     <RouterLink :to="{ name: 'bank' }">Banque</RouterLink>
     <RouterLink :to="{ name: 'catalogue' }">Catalogue</RouterLink>
@@ -67,8 +66,15 @@ nav {
   font-size: 0.95rem;
 }
 
+.family {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  min-width: 0;
+}
+
 a,
-nav > button {
+nav button {
   display: inline-flex;
   align-items: center;
   min-height: 2.6rem;
@@ -94,5 +100,36 @@ select {
   color: var(--ink);
   font: inherit;
   font-weight: 700;
+}
+
+/* On a phone, the family on a line, and all the pages on the next */
+@media (width < 30rem) {
+  nav {
+    justify-content: space-between;
+    gap: 0 0.3rem;
+    padding: 0 0.75rem;
+    font-size: 0.86rem;
+  }
+
+  .family {
+    flex-basis: 100%;
+    justify-content: space-between;
+    margin-bottom: -0.6rem;
+  }
+
+  .more {
+    display: none;
+  }
+
+  a,
+  nav button {
+    min-height: 2.75rem;
+  }
+}
+
+@media (width < 23.5rem) {
+  nav {
+    font-size: 0.8rem;
+  }
 }
 </style>

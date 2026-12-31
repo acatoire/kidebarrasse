@@ -186,11 +186,6 @@ section {
 h1 {
   max-width: 34rem;
   margin-inline: auto;
-  font-size: 2rem;
-}
-
-h2 {
-  font-size: 1.45rem;
 }
 
 ul {
@@ -260,5 +255,32 @@ li .button {
 [aria-live] {
   min-height: 1.5rem;
   font-weight: 700;
+}
+
+@media (width < 30rem) {
+  main {
+    gap: 0.7rem;
+    padding: 0.25rem 0.75rem 1.25rem;
+  }
+
+  section {
+    gap: 0.6rem;
+    padding: 0.6rem 0.8rem 0.8rem;
+    border-radius: 1.1rem;
+  }
+
+  li {
+    min-height: 3.4rem;
+    padding-block: 0.25rem;
+  }
+
+  .chores button {
+    min-height: 2.9rem;
+    border-radius: 0.9rem;
+  }
+
+  .lend {
+    min-height: 2.9rem;
+  }
 }
 </style>
