@@ -242,14 +242,6 @@ const chest = computed(() => {
   margin-left: auto;
 }
 
-h1 {
-  font-size: 2.6rem;
-}
-
-h2 {
-  font-size: 1.65rem;
-}
-
 h3 {
   margin: 0.4rem 0 0;
   font-size: 1.1rem;
@@ -385,5 +377,65 @@ small {
 .sand {
   height: 2rem;
   background: var(--sand);
+}
+
+@media (width < 30rem) {
+  main {
+    gap: 0.9rem;
+    padding: 0.5rem 0.75rem 1.25rem;
+  }
+
+  .column {
+    flex-basis: 100%;
+    gap: 0.9rem;
+  }
+
+  .title svg {
+    width: 2.6rem;
+    height: 2.6rem;
+  }
+
+  .title .button {
+    min-height: 2.75rem;
+    padding-inline: 0.9rem;
+    font-size: 0.9rem;
+  }
+
+  .flasks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  /* The chest beside its words */
+  .chest {
+    flex-wrap: nowrap;
+    gap: 0.9rem;
+    padding: 0.9rem;
+    border-radius: 1.1rem;
+  }
+
+  .chest svg {
+    width: 5rem;
+  }
+
+  .chest div {
+    flex: 1;
+    gap: 0.45rem;
+  }
+
+  .goal {
+    min-height: 2.9rem;
+    padding: 0.35rem 0.8rem;
+  }
+
+  .extras button {
+    min-height: 2.75rem;
+    padding: 0.2rem 0.75rem;
+  }
+
+  li {
+    min-height: 3rem;
+    padding-block: 0.25rem;
+  }
 }
 </style>

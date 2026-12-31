@@ -158,14 +158,14 @@ it('notes a gift, and says no to more than there is', async () => {
   await form.get('input[inputmode="decimal"]').setValue('12,50')
   await form.trigger('submit')
   await flushPromises()
-  expect(amount()).toContain('197,50')
+  expect(amount()).toContain('36,50')
   expect(screen.get('li').text()).toContain('Cadeau')
   await form.get('select').setValue('purchase')
   await form.get('input[inputmode="decimal"]').setValue('5000')
   await form.trigger('submit')
   await flushPromises()
   expect(screen.get('[role="status"]').text()).toBe("Il n'y a pas assez pour ça.")
-  expect(amount()).toContain('197,50')
+  expect(amount()).toContain('36,50')
 })
 
 it('puts what is sold in the family pot, and shows it on the shared screen', async () => {

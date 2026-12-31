@@ -38,4 +38,21 @@ i {
 .filled {
   background: var(--dot-filled, var(--foam));
 }
+
+@media (width < 30rem) {
+  span {
+    gap: 5px;
+  }
+
+  i {
+    width: 14px;
+    height: 14px;
+    border-width: 2.5px;
+  }
+
+  .bonus {
+    width: 20px;
+    height: 20px;
+  }
+}
 </style>

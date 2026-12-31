@@ -108,25 +108,6 @@ section {
   text-overflow: ellipsis;
 }
 
-/* On a phone, the name goes beside the animal */
-@media (width < 30rem) {
-  section {
-    padding-inline: 1rem;
-  }
-
-  .who {
-    flex-basis: 100%;
-    grid-template-columns: auto 1fr;
-    justify-items: start;
-    column-gap: 1rem;
-    align-items: center;
-  }
-
-  .who svg {
-    grid-row: span 2;
-  }
-}
-
 .week {
   display: grid;
   flex: 1 1 300px;
@@ -169,5 +150,46 @@ section {
   flex-wrap: wrap;
   justify-content: space-between;
   column-gap: 0.6rem;
+}
+
+/* On a phone, the name goes beside the animal */
+@media (width < 30rem) {
+  section {
+    gap: 0.75rem 0.5rem;
+    padding: 0.75rem 0.6rem;
+  }
+
+  .who {
+    flex-basis: 100%;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    column-gap: 0.7rem;
+    padding: 0.3rem 0.9rem 0.3rem 0.3rem;
+    border-radius: 2rem;
+    font-size: 0.85rem;
+  }
+
+  .who svg {
+    width: 48px;
+    height: 48px;
+    padding: 8px;
+  }
+
+  .name {
+    justify-self: start;
+    font-size: 1.4rem;
+  }
+
+  .week {
+    gap: 0.35rem;
+  }
+
+  .chest {
+    padding: 0.4rem 0.7rem;
+  }
+
+  .chest svg {
+    width: 42px;
+  }
 }
 </style>

@@ -103,10 +103,6 @@ function open(child: Child) {
   gap: 0.25rem 1.25rem;
 }
 
-h1 {
-  font-size: 2.6rem;
-}
-
 .day {
   font-size: 1.25rem;
 }
@@ -174,5 +170,33 @@ main > :nth-child(3n + 2) {
   font-size: 1.5rem;
   font-weight: 400;
   line-height: 1.15;
+}
+
+@media (width < 30rem) {
+  .day {
+    font-size: 1rem;
+  }
+
+  .waiting {
+    padding: 0.2rem 0.8rem 0.2rem 0.25rem;
+    font-size: 0.9rem;
+  }
+
+  .waiting b {
+    width: 1.6rem;
+    height: 1.6rem;
+  }
+
+  .pot {
+    padding: 0.5rem 0.75rem;
+  }
+
+  .pot svg {
+    width: 3.2rem;
+  }
+
+  .pot strong {
+    font-size: 1.15rem;
+  }
 }
 </style>

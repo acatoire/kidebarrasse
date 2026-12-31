@@ -20,7 +20,7 @@ const pocket = family.value.pockets[childId]
 const within = (value: number, least: number, most: number) =>
   Math.min(most, Math.max(least, Math.round(value)))
 const own = pocket && {
-  price: within((pocket.goal?.price ?? 6000) / 1000, 1, 50) * 10,
+  price: within((pocket.goal?.price ?? 6000) / 1000, 1, 100) * 10,
   perMonth: within((monthlyPart(pocket) || pocket.amount || 500) / 100, 1, 50),
   rate: within(pocket.rate, 0, 10),
 }
@@ -83,7 +83,7 @@ const cost = computed(() => loan.value?.at(-1)?.interest ?? 0)
     <section class="settings" aria-label="Mes réglages">
       <label>
         <span>Ce que je veux coûte <strong>{{ chosen.price }} €</strong></span>
-        <input v-model.number="chosen.price" type="range" min="10" max="500" step="10" />
+        <input v-model.number="chosen.price" type="range" min="10" max="1000" step="10" />
       </label>
       <label>
         <span>Je mets chaque mois <strong>{{ chosen.perMonth }} €</strong></span>
@@ -178,14 +178,6 @@ header {
   gap: 0.75rem 2rem;
   padding: 1.25rem 1.5rem 0.6rem;
   background: var(--sky);
-}
-
-h1 {
-  font-size: 2.4rem;
-}
-
-h2 {
-  font-size: 1.75rem;
 }
 
 /* Between the sky and the sand, so that nobody takes it for the bank, under the water */
