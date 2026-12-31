@@ -4,11 +4,10 @@ A family dashboard for chores and pocket money. Children earn **goBilles**, a vi
 by helping at home, and spend them on console time, a ride to a friend's or a sleepover. Their pocket money, in euros,
 is kept next to it, like in a small family bank. The name is "Qui débarrasse ?" ("who clears the table?").
 
-- **Status**: the first version is written. It can be tried with a made-up family. Nothing is online yet: accounts work on
-  the emulators only.
+- **Status**: the first version is written and online. It can be tried with a made-up family, without an account.
 - **Run locally**: Node 24, then `npm install` and `npm run dev` (http://localhost:5173).
-- **Deployed**: not yet. It will be at https://kidebarrasse.gobisoft.fr, on the OVH hosting shared by the gobisoft.fr sites:
-  see [Deploy](#deploy).
+- **Deployed**: https://kidebarrasse.gobisoft.fr, on the OVH hosting shared by the gobisoft.fr sites (folder
+  `www/kidebarrasse`): see [Deploy](#deploy).
 
 ## How it works
 
@@ -53,7 +52,7 @@ The stack is Vue 3, Vite, TypeScript and Firebase: see [the stack note](docs/res
 - The project is `kidebarrasse`, on Axel's personal Google account, free plan. Its database is in Paris (`europe-west9`),
   which cannot be changed.
 - What is stored and who may read it is described in `firestore.rules`. **Merging does not publish the rules**:
-  `npx firebase-tools@16.0.1 deploy --only firestore`. The ones online refuse everything for now.
+  `npx firebase-tools@16.0.1 deploy --only firestore`.
 - To run the app on the real project, copy `.env.example` to `.env.local` and fill it in: the web key, and the name and
   address of who answers for the personal data, which the privacy page shows. Without them, the app only offers the made-up
   family.
@@ -70,7 +69,7 @@ Every push to `main` runs the checks, then publishes `dist/` over SFTP in the fo
 (`.github/workflows/web-deploy.yml`, `tools/deploy-sftp.py`). To see what would change, start "Deploy website" by hand with
 `dry_run`, or from another branch.
 
-To put it online, once:
+What was done once, on 2026-12-31:
 
 1. **OVH**: add the multisite `kidebarrasse.gobisoft.fr`, folder `www/kidebarrasse`, with SSL. The folder is created by the
    first deployment.
