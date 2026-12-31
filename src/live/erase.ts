@@ -39,6 +39,9 @@ export async function eraseChildren(familyId: string, childIds: string[]): Promi
       await deleteAll((await getDocs(theirs)).docs.map(({ ref }) => ref))
     }
     await deleteAll(PARTS_BY_ID.map((part) => inFamily(familyId, part, childId)))
+    // What was sold stays in the history of the pot, without saying whose it was
+    const sold = await getDocs(query(within(familyId, 'pot'), where('childId', '==', childId)))
+    await Promise.all(sold.docs.map(({ ref }) => updateDoc(ref, { childId: null })))
   }
 }
 

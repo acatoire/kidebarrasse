@@ -20,8 +20,8 @@ import { contact } from '@/contact'
       <ul>
         <li>
           <strong>Les enfants</strong> : un prénom (un surnom marche aussi), un animal, un code de 3
-          chiffres, les tâches, les récompenses demandées, l'argent de poche, le coffre et les
-          envies.
+          chiffres, les tâches, les récompenses demandées, l'argent de poche, le coffre, les envies
+          et les objets proposés à la vente.
         </li>
         <li>
           <strong>Les adultes</strong> : le prénom, et ce que Google donne pour se connecter, c'est

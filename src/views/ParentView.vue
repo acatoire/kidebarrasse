@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
 
 import ChildTabs from '@/components/ChildTabs.vue'
 import CodePad from '@/components/CodePad.vue'
@@ -56,6 +57,8 @@ const waiting = computed(() => {
       })),
   ]
 })
+
+const toSell = computed(() => family.value.pot.filter(({ status }) => status === 'proposed').length)
 
 const title = computed(() => {
   const count = waiting.value.length
@@ -136,6 +139,9 @@ function lendWith(code: string) {
         Oui à tout
       </button>
     </section>
+    <RouterLink v-if="toSell" class="button dark" :to="{ name: 'pot' }">
+      {{ toSell === 1 ? '1 objet proposé' : `${toSell} objets proposés` }} à la vente
+    </RouterLink>
     <section aria-labelledby="tick">
       <h2 id="tick">Je coche moi-même</h2>
       <ChildTabs v-model="chosen" :children="family.children" />

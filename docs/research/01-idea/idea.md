@@ -25,6 +25,7 @@ table setting that never happened.
 | Can goBilles become euros? | No, in neither direction | It would mean paying for the dishes in euros |
 | Can a child save up? | Yes, from the first version, with a monthly rate the adults choose | Learns to wait for something bigger, and what interest is |
 | Can a child borrow? | Later, in euros only, with an adult's agreement, at 0 % or at a small cost | A useful lesson, with a chart that shows the price of not waiting. Console time on credit would remove the reason to help |
+| What about what the family sells second-hand? | A pot apart, for all the children together | A child gives up something for everybody, and sees what it brings |
 | Do all adults have the same rights? | Yes | Simple. The history says who did what |
 | What about shared custody, holidays, illness? | A week can be paused for a child | The goal does not count, and nothing is lost |
 | What about separated parents? | One shared family if they agree, otherwise one family each, not linked | No rules to arbitrate between two homes |

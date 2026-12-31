@@ -1,21 +1,25 @@
 <script setup lang="ts">
 import { computed, shallowRef } from 'vue'
+import { RouterLink } from 'vue-router'
 
+import ChestIcon from '@/components/ChestIcon.vue'
 import ChildBand from '@/components/ChildBand.vue'
 import CodePad from '@/components/CodePad.vue'
 import SeaHeader from '@/components/SeaHeader.vue'
+import { potOf } from '@/family/pot'
 import type { Child } from '@/family/types'
 import { dayOf } from '@/family/week'
 import { useNow } from '@/now'
 import router from '@/router'
 import { lock, session, unlock, useFamily } from '@/session'
-import { longDay } from '@/words'
+import { inEuros, longDay } from '@/words'
 
 const family = await useFamily()
 // Whoever was on their page left it
 lock()
 
 const now = useNow()
+const pot = computed(() => potOf(family.value))
 const waiting = computed(
   () =>
     [...family.value.reports, ...family.value.requests].filter(({ status }) => status === 'waiting')
@@ -61,7 +65,16 @@ function open(child: Child) {
         @open="open(child)"
       />
     </main>
-    <div class="sand"></div>
+    <RouterLink class="pot" :to="{ name: 'pot' }">
+      <ChestIcon open />
+      <span>
+        <strong>La cagnotte de la famille : {{ inEuros(pot.amount) }}</strong>
+        <template v-if="pot.next">
+          Encore {{ inEuros(pot.next.price - pot.amount) }} pour : {{ pot.next.name }}
+        </template>
+        <template v-else>On y met ce qu'on vend d'occasion</template>
+      </span>
+    </RouterLink>
     <CodePad
       v-if="asked"
       :title="`Salut ${asked.firstName} !`"
@@ -139,8 +152,27 @@ main > :nth-child(3n + 2) {
   background: var(--water);
 }
 
-.sand {
-  height: 2rem;
+.pot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 0.7rem 1.5rem;
   background: var(--sand);
+  color: var(--wood);
+  text-decoration: none;
+}
+
+.pot svg {
+  flex: none;
+  width: 4.5rem;
+}
+
+.pot strong {
+  display: block;
+  font-family: var(--title-font);
+  font-size: 1.5rem;
+  font-weight: 400;
+  line-height: 1.15;
 }
 </style>

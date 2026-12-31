@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { baseChores, baseRewards, starterChores, starterRewards } from '../catalogue'
+import { keep, newProposal, POT, propose, settle } from '../pot'
 import {
   accept,
   addLine,
@@ -62,6 +63,7 @@ const book = (more: Partial<Book> = {}): Book => ({
   pauses: [],
   balances: {},
   pockets: {},
+  pot: [],
   adults: [],
   devices: [],
   lines: [],
@@ -200,6 +202,34 @@ describe('rewards', () => {
     expect(obstacle(twice, 'sacha', screen, '2026-12-29')).toBeNull()
     expect(obstacle(refuse(twice, 'a'), 'sacha', screen, MONDAY)).toBeNull()
     expect(obstacle(twice, 'lou', screen, MONDAY)).toBe('price')
+  })
+})
+
+describe('the family pot', () => {
+  const act = { by: BY, day: MONDAY }
+  const bike = newProposal('bike', 'sacha', 'Le vélo trop petit', MONDAY)
+  const proposed = propose(book(), bike)
+  const euros = (of: Book) => balanceOf(of, POT).euros
+
+  it('gets what a sale brought, and none of the children does', () => {
+    const sold = settle(proposed, { ...bike, amount: 4000 }, act)
+    expect(euros(proposed)).toBe(0)
+    expect(euros(sold)).toBe(4000)
+    expect(balanceOf(sold, 'sacha').euros).toBe(0)
+    expect(sold.pot).toMatchObject([{ id: 'bike', status: 'done', childId: 'sacha' }])
+  })
+
+  it('counts a sale once, and nothing for what is kept', () => {
+    const sold = settle(proposed, { ...bike, amount: 4000 }, act)
+    expect(euros(settle(sold, { ...bike, amount: 4000 }, act))).toBe(4000)
+    expect(euros(settle(keep(proposed, 'bike'), { ...bike, amount: 4000 }, act))).toBe(0)
+  })
+
+  it('is spent together, never more than there is', () => {
+    const rich = settle(book(), { ...bike, amount: 4000 }, act)
+    const outing = { ...newProposal('out', null, 'Karting', MONDAY), kind: 'spending' as const }
+    expect(euros(settle(rich, { ...outing, amount: 3000 }, act))).toBe(1000)
+    expect(() => settle(rich, { ...outing, amount: 5000 }, act)).toThrow('Below zero')
   })
 })
 

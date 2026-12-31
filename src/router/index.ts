@@ -28,6 +28,12 @@ const router = createRouter({
       meta: { needs: 'family' },
     },
     {
+      path: '/cagnotte',
+      name: 'pot',
+      component: () => import('@/views/PotView.vue'),
+      meta: { needs: 'family' },
+    },
+    {
       path: '/enfant/:childId',
       name: 'child',
       component: () => import('@/views/ChildView.vue'),

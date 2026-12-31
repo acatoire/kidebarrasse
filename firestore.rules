@@ -105,9 +105,11 @@ service cloud.firestore {
         return get(familyPath(familyId)).data.closing == true;
       }
 
-      // What belongs to a child goes with them
+      // What belongs to a child goes with them. The pot of the family, kept under 'family', does not
       function mayErase(childId) {
-        return isAdult(familyId) && (isClosing() || !(childId in get(familyPath(familyId)).data.childIds));
+        return isAdult(familyId)
+          && (isClosing()
+            || (childId != 'family' && !(childId in get(familyPath(familyId)).data.childIds)));
       }
 
       allow get: if isMember(familyId);
@@ -357,6 +359,50 @@ service cloud.firestore {
           && !exists(linePath())
           && getAfter(linePath()).data.childId == childId;
         allow delete: if mayErase(childId);
+      }
+
+      // ── Pot: { kind, name, childId, amount, status, day }. What the family sold second-hand, for all the children, and
+      // what it spent. Anyone in the family proposes something to sell; an adult says for how much, with its movement.
+
+      match /pot/{itemId} {
+        function isItem(data) {
+          return data.keys().hasOnly(['kind', 'name', 'childId', 'amount', 'status', 'day'])
+            && data.kind in ['sale', 'spending']
+            && isText(data.name, 60)
+            && (data.childId == null || isText(data.childId, 40))
+            && isCents(data.amount)
+            && isDay(data.day);
+        }
+
+        function isPaid(data) {
+          let line = getAfter(/databases/$(database)/documents/families/$(familyId)/lines/$('pot:' + itemId)).data;
+          return data.status == 'done'
+            && data.amount > 0
+            && line.childId == 'family'
+            && line.euros == (data.kind == 'sale' ? data.amount : -data.amount);
+        }
+
+        allow read: if isMember(familyId);
+        allow create: if isItem(request.resource.data)
+          && ((isMember(familyId)
+              && request.resource.data.kind == 'sale'
+              && request.resource.data.status == 'proposed'
+              && request.resource.data.amount == 0)
+            || (isAdult(familyId) && isPaid(request.resource.data)));
+        allow update: if isItem(request.resource.data)
+          && ((resource.data.status == 'proposed'
+              && isAdult(familyId)
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'amount', 'day'])
+              && isPaid(request.resource.data))
+            || (resource.data.status == 'proposed'
+              && isMember(familyId)
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+              && request.resource.data.status == 'refused')
+            // The child is erased: it no longer says whose it was
+            || (isAdult(familyId)
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['childId'])
+              && request.resource.data.childId == null));
+        allow delete: if isAdult(familyId) && isClosing();
       }
 
       // ── Pauses: { childId, week }. A week that does not count for a child.

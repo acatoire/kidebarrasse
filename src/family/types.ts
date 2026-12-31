@@ -129,6 +129,19 @@ export interface Pause {
   week: Day
 }
 
+/** Something sold second-hand for the family pot, or bought with it. */
+export interface PotItem {
+  id: string
+  kind: 'sale' | 'spending'
+  name: string
+  /** The child who proposed to sell it, if one did. */
+  childId: string | null
+  /** In cents. 0 until it is sold. */
+  amount: number
+  status: 'proposed' | 'done' | 'refused'
+  day: Day
+}
+
 export interface Member {
   id: string
   firstName: string
@@ -156,6 +169,8 @@ export interface Family {
   /** By child, like the two below. */
   balances: Record<string, Amounts>
   pockets: Record<string, Pocket>
+  /** What was sold and spent, the latest first. What the pot holds is in `balances`, and its wishes in `pockets`. */
+  pot: PotItem[]
   // Known to adults only
   adults: Member[]
   devices: Device[]
@@ -175,8 +190,16 @@ export interface FamilyStore {
   ask(childId: string, rewardId: string): Promise<void>
   /** Says no, or takes back what was asked. Nothing is lost. */
   refuse(id: string): Promise<void>
+  /** Proposes something to sell, for the family pot. */
+  propose(childId: string | null, name: string): Promise<void>
+  /** Keeps something that was proposed. */
+  keep(id: string): Promise<void>
 
   // What an adult does
+  /** Something was sold: proposed before, or not. */
+  sell(item: Pick<PotItem, 'name' | 'childId'> & { id?: string }, amount: number): Promise<void>
+  /** Takes money out of the family pot. Fails when there is not enough. */
+  spend(name: string, amount: number): Promise<void>
   /** Says that a chore is done: nothing to confirm. */
   tick(childId: string, choreId: string): Promise<void>
   /** Confirms chores or accepts rewards. The first answer stands. */

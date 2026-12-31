@@ -1,4 +1,5 @@
 import { baseChores, starterRewards } from '@/family/catalogue'
+import { keep, newProposal, POT, propose, settle } from '@/family/pot'
 import {
   accept,
   addLine,
@@ -40,6 +41,13 @@ const DONE = [
   ['noe', 'bed', 1],
 ] as const
 
+/** What was sold already, for the family pot. */
+const SOLD = [
+  ['Le siège auto', 35, null],
+  ['Le jeu de société en double', 12, 'noe'],
+  ['Le vélo trop petit', 40, 'sacha'],
+] as const
+
 function pocketsOf(today: string): Record<string, Pocket> {
   const start = newPocket(today)
   const wish = (name: string, price: number) => ({ name, price: euros(price) })
@@ -62,6 +70,10 @@ function pocketsOf(today: string): Record<string, Pocket> {
       nextPay: addDays(weekOf(today), 7),
       goal: wish('Trottinette', 60),
       wishes: [wish('Puzzle', 18), wish('Ballon', 40), wish('Rollers', 90)],
+    },
+    [POT]: {
+      ...start,
+      wishes: [wish('Escape game', 80), wish('Karting', 130), wish("Parc d'attractions", 200)],
     },
     noe: {
       ...monthly,
@@ -97,6 +109,7 @@ function createBook(today: string, newId: () => string): Book {
     pauses: [],
     balances: {},
     pockets: pocketsOf(today),
+    pot: [],
     adults: [PARENT],
     devices: [],
     lines: [],
@@ -120,6 +133,12 @@ function createBook(today: string, newId: () => string): Book {
       book = tick(book, { id: newId(), childId, choreId, day: monday }, by)
     }
   }
+  const act = { by, day: addDays(monday, -3) }
+  for (const [name, amount, childId] of SOLD) {
+    const item = newProposal(newId(), childId, name, act.day)
+    book = settle(book, { ...item, amount: euros(amount) }, act)
+  }
+  book = propose(book, newProposal(newId(), 'lou', 'Mes rollers trop petits', today))
   book = report(book, { id: newId(), childId: 'sacha', choreId: 'vacuum', day: today })
   book = report(book, { id: newId(), childId: 'lou', choreId: 'set-table', day: today })
   return {
@@ -161,6 +180,22 @@ export function createDemoFamily(now = () => new Date()): FamilyStore {
         requests: [...current.requests, newRequest(current, newId(), childId, rewardId, today())],
       })),
     refuse: (id) => change((current) => refuse(current, id)),
+    propose: (childId, name) =>
+      change((current) => propose(current, newProposal(newId(), childId, name, today()))),
+    keep: (id) => change((current) => keep(current, id)),
+    sell: ({ id = newId(), name, childId }, amount) =>
+      change((current) =>
+        settle(
+          current,
+          { ...newProposal(id, childId, name, today()), amount },
+          { by, day: today() },
+        ),
+      ),
+    spend: (name, amount) =>
+      change((current) => {
+        const item = newProposal(newId(), null, name, today())
+        return settle(current, { ...item, kind: 'spending', amount }, { by, day: today() })
+      }),
     tick: (childId, choreId) =>
       change((current) => tick(current, { id: newId(), childId, choreId, day: today() }, by)),
     accept: (ids) =>
@@ -192,7 +227,7 @@ export function createDemoFamily(now = () => new Date()): FamilyStore {
       }),
     savePocket: (childId, pocket) =>
       change((current) => {
-        find(current.children, childId)
+        if (childId !== POT) find(current.children, childId)
         return { ...current, pockets: { ...current.pockets, [childId]: pocket } }
       }),
     saveChore: (chore) => change((current) => ({ ...current, chores: put(current.chores, chore) })),

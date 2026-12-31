@@ -48,6 +48,7 @@ function check(code: string) {
     </select>
     <RouterLink :to="{ name: 'parent' }">Parent</RouterLink>
     <RouterLink :to="{ name: 'dashboard' }">Écran commun</RouterLink>
+    <RouterLink :to="{ name: 'pot' }">Cagnotte</RouterLink>
     <RouterLink :to="{ name: 'bank' }">Banque</RouterLink>
     <RouterLink :to="{ name: 'catalogue' }">Catalogue</RouterLink>
     <RouterLink :to="{ name: 'settings' }">Réglages</RouterLink>
