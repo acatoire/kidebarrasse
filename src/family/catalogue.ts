@@ -42,7 +42,11 @@ const DAILY: DailyChore[] = [
   daily('morning', 'Se préparer le matin sans rappel', [3, 3], [5, 8], null),
   daily('teeth', 'Se brosser les dents sans rappel', [5, 2], [7, 5], null),
   daily('feed-pet', "Nourrir l'animal", [3, 3], [6, 8], 7),
+  daily('cat', "S'occuper du chat", [3, 4], [5, 10], 14),
   daily('plants', 'Arroser les plantes', [1, 2], [2, 4], 2),
+  daily('empty-dishwasher', 'Vider le lave-vaisselle', [2, 4], [3, 8], 7),
+  daily('cook-together', 'Cuisiner avec un parent', [1, 4], [2, 10], 7),
+  daily('cook-alone', 'Cuisiner seul', [1, 6], [2, 15], 7),
 ]
 
 const EXTRAS: Extra[] = [
