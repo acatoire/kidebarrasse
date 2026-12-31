@@ -2,11 +2,10 @@
 import { computed } from 'vue'
 
 import ChildBand from '@/components/ChildBand.vue'
-import DemoBar from '@/components/DemoBar.vue'
 import SeaHeader from '@/components/SeaHeader.vue'
 import { useFamily } from '@/session'
 
-const family = useFamily()
+const family = await useFamily()
 
 const today = new Date().toLocaleDateString('fr-FR', {
   weekday: 'long',
@@ -22,7 +21,6 @@ const waiting = computed(
 
 <template>
   <div class="screen">
-    <DemoBar />
     <SeaHeader>
       <div class="title">
         <h1>Kidébarrasse</h1>
@@ -45,7 +43,8 @@ const waiting = computed(
 
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  /* The bar above it aside */
+  min-height: calc(100vh - 3.1rem);
 }
 
 .title {

@@ -1,18 +1,23 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, expect, it, vi } from 'vitest'
-
-import router from '@/router'
+import { h, Suspense, type Component } from 'vue'
 
 // Each test gets a new family: it lives as long as the module
 beforeEach(() => vi.resetModules())
 
 async function open() {
+  const { startDemo } = await import('@/session')
+  await startDemo()
   const [{ default: ParentView }, { default: DashboardView }] = await Promise.all([
     import('../ParentView.vue'),
     import('../DashboardView.vue'),
   ])
-  const global = { plugins: [router] }
-  return { parent: mount(ParentView, { global }), dashboard: mount(DashboardView, { global }) }
+  // Both wait for the family before they show anything
+  const show = (view: Component) =>
+    mount({ render: () => h(Suspense, null, { default: () => h(view) }) })
+  const screens = { parent: show(ParentView), dashboard: show(DashboardView) }
+  await flushPromises()
+  return screens
 }
 
 type Screen = Awaited<ReturnType<typeof open>>['dashboard']

@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
 
-import { defineConfig, mergeConfig } from 'vitest/config'
+import { configDefaults, defineConfig, mergeConfig } from 'vitest/config'
 
 import viteConfig from './vite.config.ts'
 
@@ -9,6 +9,7 @@ export default mergeConfig(
   defineConfig({
     test: {
       environment: 'jsdom',
+      exclude: [...configDefaults.exclude, 'e2e/**', 'tests/rules/**'],
       root: fileURLToPath(new URL('./', import.meta.url)),
     },
   }),

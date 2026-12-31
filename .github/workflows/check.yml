@@ -24,3 +24,23 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+
+  firebase:
+    name: Access rules and the journey of two adults, on emulators
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # The emulators ask for a recent Java
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - run: npm run test:rules
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e -- --trace off

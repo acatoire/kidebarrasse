@@ -1,0 +1,221 @@
+rules_version = '2';
+
+// Everything that no rule allows is refused. Tested by tests/rules. This repository is public: anyone can read these
+// rules, so they must hold on their own. Merging does not publish them: see the README.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isMe(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function adultPath(familyId, uid) {
+      return /databases/$(database)/documents/families/$(familyId)/adults/$(uid);
+    }
+
+    function isAdult(familyId) {
+      return signedIn() && exists(adultPath(familyId, request.auth.uid));
+    }
+
+    // Also true while the family is being created, or joined, in the same batch
+    function becomesAdult(familyId) {
+      return signedIn() && existsAfter(adultPath(familyId, request.auth.uid));
+    }
+
+    function isText(value, max) {
+      return value is string && value.size() >= 1 && value.size() <= max;
+    }
+
+    function isPrice(value) {
+      return value is int && value >= 1 && value <= 1000;
+    }
+
+    // ── Users: { familyIds }. The families someone is in, to find them back when they sign in. Naming a family here
+    // opens nothing: only its list of adults does.
+
+    match /users/{uid} {
+      allow get, delete: if isMe(uid);
+      allow create, update: if isMe(uid)
+        && request.resource.data.keys().hasOnly(['familyIds'])
+        && request.resource.data.familyIds is list
+        && request.resource.data.familyIds.size() <= 10;
+    }
+
+    // ── Invites: { familyId, familyName, createdBy, expiresAt }. Whoever has the link can join, once and for a few days.
+    // The id is the secret: it can be opened, never listed.
+
+    match /invites/{token} {
+      allow get: if signedIn();
+      allow create: if isAdult(request.resource.data.familyId)
+        && token.size() >= 32
+        && request.resource.data.keys().hasOnly(['familyId', 'familyName', 'createdBy', 'expiresAt'])
+        && request.resource.data.familyName
+          == get(/databases/$(database)/documents/families/$(request.resource.data.familyId)).data.name
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt < request.time + duration.value(8, 'd');
+      allow delete: if becomesAdult(resource.data.familyId);
+    }
+
+    // ── Families: { name, children: [{ id, firstName, animal }], createdBy, createdAt }. Anyone can create some.
+    // There is no field for a last name, a date of birth or a photo, on purpose.
+
+    match /families/{familyId} {
+      function isChild(children, i) {
+        return children.size() <= i
+          || (children[i].keys().hasOnly(['id', 'firstName', 'animal'])
+            && isText(children[i].id, 40)
+            && isText(children[i].firstName, 30)
+            && children[i].animal in ['octopus', 'whale', 'crab']);
+      }
+
+      function areChildren(children) {
+        return children is list && children.size() >= 1 && children.size() <= 8
+          && isChild(children, 0) && isChild(children, 1) && isChild(children, 2) && isChild(children, 3)
+          && isChild(children, 4) && isChild(children, 5) && isChild(children, 6) && isChild(children, 7);
+      }
+
+      allow get: if isAdult(familyId);
+      allow create: if becomesAdult(familyId)
+        && request.auth.token.email_verified == true
+        && request.resource.data.keys().hasOnly(['name', 'children', 'createdBy', 'createdAt'])
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.familyIds.hasAny([familyId])
+        && isText(request.resource.data.name, 40)
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && areChildren(request.resource.data.children);
+      allow update: if isAdult(familyId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'children'])
+        && isText(request.resource.data.name, 40)
+        && areChildren(request.resource.data.children);
+
+      // ── Adults: { firstName, invite }. They all have the same rights. The first one creates the family, the others
+      // come with an invite, which is used up.
+
+      match /adults/{uid} {
+        function opensTheFamily() {
+          return !exists(/databases/$(database)/documents/families/$(familyId))
+            && getAfter(/databases/$(database)/documents/families/$(familyId)).data.createdBy == uid;
+        }
+
+        function invitePath() {
+          return /databases/$(database)/documents/invites/$(request.resource.data.invite);
+        }
+
+        function isInvited() {
+          return request.resource.data.invite is string
+            && get(invitePath()).data.familyId == familyId
+            && get(invitePath()).data.expiresAt > request.time
+            && !existsAfter(invitePath());
+        }
+
+        allow read: if isAdult(familyId);
+        allow create: if isMe(uid)
+          && request.resource.data.keys().hasOnly(['firstName', 'invite'])
+          && isText(request.resource.data.firstName, 30)
+          && (opensTheFamily() ? request.resource.data.invite == null : isInvited());
+      }
+
+      // ── Chores: { kind: daily, name, childIds, steps: [{ times, bonus }] } or { kind: extra, name, price }.
+
+      match /chores/{choreId} {
+        function isStep(steps, i) {
+          return steps.size() <= i
+            || (steps[i].keys().hasOnly(['times', 'bonus'])
+              && steps[i].times is int && steps[i].times >= 1 && steps[i].times <= 21
+              && isPrice(steps[i].bonus));
+        }
+
+        function isChore(data) {
+          return isText(data.name, 60)
+            && (data.kind == 'daily'
+              ? data.keys().hasOnly(['kind', 'name', 'childIds', 'steps'])
+                && data.childIds is list && data.childIds.size() <= 8
+                && data.steps is list && data.steps.size() >= 1 && data.steps.size() <= 3
+                && isStep(data.steps, 0) && isStep(data.steps, 1) && isStep(data.steps, 2)
+              : data.kind == 'extra'
+                && data.keys().hasOnly(['kind', 'name', 'price'])
+                && isPrice(data.price));
+        }
+
+        allow read: if isAdult(familyId);
+        allow create, update: if becomesAdult(familyId) && isChore(request.resource.data);
+      }
+
+      // ── Rewards: { name, price }.
+
+      match /rewards/{rewardId} {
+        allow read: if isAdult(familyId);
+        allow create, update: if becomesAdult(familyId)
+          && request.resource.data.keys().hasOnly(['name', 'price'])
+          && isText(request.resource.data.name, 60)
+          && isPrice(request.resource.data.price);
+      }
+
+      // An answer is given once: the first adult wins
+      function answers(accepted) {
+        return resource.data.status == 'waiting'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && request.resource.data.status in [accepted, 'refused'];
+      }
+
+      // ── Reports: { childId, choreId, day, status }. Someone said that a chore is done.
+
+      match /reports/{reportId} {
+        allow read: if isAdult(familyId);
+        allow create: if isAdult(familyId)
+          && request.resource.data.keys().hasOnly(['childId', 'choreId', 'day', 'status'])
+          && isText(request.resource.data.childId, 40)
+          && isText(request.resource.data.choreId, 40)
+          && request.resource.data.day.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+          && request.resource.data.status in ['waiting', 'confirmed'];
+        allow update: if isAdult(familyId) && answers('confirmed');
+      }
+
+      // ── Requests: { childId, name, price, status }. A child asked for a reward.
+
+      match /requests/{requestId} {
+        allow read: if isAdult(familyId);
+        allow create: if isAdult(familyId)
+          && request.resource.data.keys().hasOnly(['childId', 'name', 'price', 'status'])
+          && isText(request.resource.data.childId, 40)
+          && isText(request.resource.data.name, 60)
+          && isPrice(request.resource.data.price)
+          && request.resource.data.status == 'waiting';
+        allow update: if isAdult(familyId) && answers('accepted');
+      }
+
+      // ── Goals: { done, credited }. A chore of a child in a week, to know when a bonus falls.
+
+      match /goals/{goalId} {
+        allow read: if isAdult(familyId);
+        allow create: if isAdult(familyId) && isGoal() && request.resource.data.done == 1;
+        allow update: if isAdult(familyId) && isGoal()
+          && request.resource.data.done == resource.data.done + 1
+          && request.resource.data.credited >= resource.data.credited;
+
+        function isGoal() {
+          return request.resource.data.keys().hasOnly(['done', 'credited'])
+            && request.resource.data.done is int
+            && request.resource.data.credited is int && request.resource.data.credited >= 0;
+        }
+      }
+
+      // ── goBilles: { childId, amount, reason, at }. One movement. Never edited, never removed.
+
+      match /goBilles/{lineId} {
+        allow read: if isAdult(familyId);
+        allow create: if isAdult(familyId)
+          && request.resource.data.keys().hasOnly(['childId', 'amount', 'reason', 'at'])
+          && isText(request.resource.data.childId, 40)
+          && request.resource.data.amount is int
+          && request.resource.data.amount >= -1000 && request.resource.data.amount <= 1000
+          && isText(request.resource.data.reason, 60)
+          && request.resource.data.at == request.time;
+      }
+    }
+  }
+}
