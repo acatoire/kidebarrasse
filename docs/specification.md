@@ -23,6 +23,8 @@ screen: if it takes longer, the app will not last a month.
   tablet or phone).
 - On a shared screen, a child touches their avatar and types a short code, so that a brother or sister does not answer
   for them.
+- **A shared screen shows the goBilles and the euros of every child.** The code is only needed to act: saying a chore is
+  done, or asking for something. A family that prefers can hide the euros there **(proposal)**.
 - An adult can unlink a device at any time **(proposal)**.
 
 ## 3. Chores
@@ -126,12 +128,14 @@ Two settings for each child's chest, which work together:
 - **A monthly rate**, chosen by the adults, who pay the interest themselves. The default is 0 %.
 - **A fixed part of each payment** of pocket money, which goes into the chest on its own. The default is nothing.
 
+**The interest has a limit in euros per month**, set with the rate. A child only notices a generous rate, and a generous
+rate runs away: at 2 % a month, a chest of 500 € costs the parents 10 € a month, and at 5 %, 100 € become 180 € in a year.
+The app shows the adult what a rate may cost before they accept it.
+
 **(proposal)**
 
 - Interest is added once a month, on what stayed in the chest for the whole month. It goes into the chest, so it earns
   interest too.
-- **A limit in euros per month.** A child only notices a generous rate, and a generous rate runs away: at 5 % a month,
-  100 € become 180 € in a year. The app shows the adult what a rate may cost before they accept it.
 - The app says that a real bank pays far less, and counts by the year. Otherwise the child learns a wrong order of
   magnitude.
 
@@ -174,13 +178,15 @@ For each child, two flasks side by side:
 
 - one fills with **goBilles**. Along its side, marks show the rewards at the height of their price, and a mark lights up
   when the child can afford it;
-- one fills with **pirate coins**, the pocket money. Its marks are what the child wants to buy.
+- one fills with **pirate coins**, the pocket money. Its marks are what the child wants to buy. The coins are stacked and
+  seen from the edge, so that the flask can go up to 500 €: a PlayStation, a Switch, a Steam Deck.
 
 Next to them: the goals of the week, what is waiting for an answer, the savings chest, and the timer when one is running.
 
 **(proposal)**
 
-- The top of a flask is the reward the child is aiming for, so that the level always moves in a way they can see.
+- The scale of a flask follows the biggest thing the child is aiming for, so that the level always moves in a way they can
+  see. A coin is worth 1, 2 or 5 €, and the value is written next to the flask.
 - The number is always written next to the flask, and each mark has a picture: a child who cannot read yet understands it.
 
 ### The others
@@ -262,8 +268,6 @@ e-mail address in the code. Checks run on GitHub's own machines, never on a pers
 
 ## 14. Open questions
 
-- On a shared screen, does everyone see each child's **euros**, or only the goBilles? Brothers and sisters compare, and
-  so do guests.
 - Should **seeing friends** be for sale at all? One option: ordinary visits stay free, and only the extra ride or the
   sleepover has a price.
 - Which **families** try it first, with children of what ages?
