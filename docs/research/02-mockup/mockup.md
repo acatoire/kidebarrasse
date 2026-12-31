@@ -7,15 +7,20 @@ The clickable version is private for now. These are its four screens.
 
 | Screen | What it tries |
 |---|---|
-| Shared screen | One flask of goBilles per child, the goals of the week, closed chests, a timer, and the code that opens a page |
+| Shared screen | One band per child: both flasks, the goals of the week, the savings chest, a timer, and the code that opens a page |
 | Child's page | Both flasks with their marks, "I did it", "I would like…", and the savings chest |
 | Simulator | Three settings, and two charts side by side: saving and borrowing |
 | Parent's phone | Answering what is waiting, and ticking a chore in two taps |
 
+## Changed after the first look
+
+The first version hid the euros on the shared screen until the child typed their code. Seen on the mockup, Axel preferred
+to have both flasks there (2026-12-31).
+
 ## Choices to confirm
 
-- **One marble is one goBille, one coin is one euro.** Children can count them. A flask holds about 45: above that, a
-  marble has to be worth more, or the flask has to change size.
+- **One marble is one goBille, one coin is one euro.** Children can count them. A flask holds a little over 40: above
+  that, a marble has to be worth more, or the flask has to change size.
 - **The real bank is under water, the simulator is on the beach.** The background alone says whether it is for real.
 - **In both charts, gold is the child's money and blue is the interest.** Blue helps when saving, and is what goes over
   the price when borrowing.
@@ -25,7 +30,7 @@ The clickable version is private for now. These are its four screens.
 
 ### Shared screen
 
-![Three children side by side, each with a flask of goBilles, their goals and a chest](shared-screen.png)
+![One band per child, each with a flask of goBilles, a flask of coins, their goals and a chest](shared-screen.png)
 
 ### Child's page
 

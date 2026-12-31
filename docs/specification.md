@@ -23,8 +23,8 @@ screen: if it takes longer, the app will not last a month.
   tablet or phone).
 - On a shared screen, a child touches their avatar and types a short code, so that a brother or sister does not answer
   for them.
-- **A shared screen shows the goBilles of every child, never their euros.** Those appear once the child has typed their
-  code, on their own page: brothers and sisters compare, and guests look.
+- **A shared screen shows the goBilles and the euros of every child.** The code is only needed to act: saying a chore is
+  done, or asking for something. A family that prefers can hide the euros there **(proposal)**.
 - An adult can unlink a device at any time **(proposal)**.
 
 ## 3. Chores
