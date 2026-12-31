@@ -148,6 +148,22 @@ at 30 €, with 5 € a month and a rate of 2 % a month:
 | Borrows at 0 % | today | 30 €, over 6 months | nothing |
 | Borrows at 2 % | today | 32.28 €, over 7 months | costs 2.28 € |
 
+### The simulator
+
+A page of the dashboard to play with savings and loans, and understand them by trying. The child picks a price, an amount
+per month and a rate, and the chart moves at once.
+
+**(proposal)**
+
+- **Nothing is real there**: no money moves, no adult is notified, and the page looks different from the bank, so that
+  nobody mistakes one for the other.
+- It starts from the child's own figures (pocket money, chest, goal), then everything can be changed.
+- **Saving and borrowing show side by side**, for the same purchase.
+- **Rates can go high, on purpose.** 60 € borrowed at 10 % a month, paid back at 5 € a month, never ends: the interest is
+  6 € a month. The app says so in plain words instead of drawing an endless chart.
+- From a result they like, the child can go on for real: set the savings goal, or ask for the loan once loans exist.
+- Loans can be simulated from the first version, before the app offers real ones.
+
 ## 8. Screens
 
 ### The dashboard
@@ -174,6 +190,7 @@ Next to them: the goals of the week, what is waiting for an answer, the savings 
 | Child mode | Child, on a parent's phone | The child's page, without settings or confirmation. Leaving it asks for the adult's code |
 | Bank | Adult | Pocket money, other lines, savings and their rate, history |
 | Forecast | Everyone | The chart of one child: when the goal is reached, and what interest adds |
+| Simulator | Everyone | Playing with savings and loans, with made-up amounts and rates |
 | Catalogue | Adult | Chores, goals, rewards and prices: pick, change, add |
 | Settings | Adult | Children, adults, devices, currency, notifications |
 
@@ -226,7 +243,7 @@ e-mail address in the code. Checks run on GitHub's own machines, never on a pers
 
 1. Family, children, base catalogue, goals and goBilles, on the parents' phones.
 2. The shop, the requests and the timer.
-3. Pocket money, savings with their rate, and the forecast chart.
+3. Pocket money, savings with their rate, the forecast chart and the simulator.
 4. The dashboard, on linked devices.
 5. Notifications.
 
