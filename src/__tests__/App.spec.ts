@@ -11,13 +11,15 @@ it('opens on the home page', async () => {
   expect(app.get('h1').text()).toBe('Kidébarrasse')
 })
 
-it('opens the made-up family, and comes back when leaving it', async () => {
+it('opens the made-up family, and leaves its page when it goes away', async () => {
   await router.push('/tableau-de-bord')
   expect(router.currentRoute.value.name).toBe('home')
+  const app = mount(App, { global: { plugins: [router] } })
   await startDemo()
-  await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('parent'))
+  await vi.waitFor(() => expect(app.get('h1').text()).toBe('3 réponses à donner'))
   await leaveDemo()
-  await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('home'))
+  await vi.waitFor(() => expect(app.get('h1').text()).toBe('Kidébarrasse'))
+  expect(router.currentRoute.value.name).toBe('home')
 })
 
 it('sends an unknown address to the home page', async () => {

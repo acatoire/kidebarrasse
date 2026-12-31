@@ -60,13 +60,13 @@ They earn their price each time.
 | | Reward | In the app | GoBilles | Suggested limit |
 |---|---|---|---|---|
 | | **Screens** | | | |
-| ★ | 30 minutes of screen | 30 minutes d'écran | 5 | 2 a day |
-| ★ | 1 hour of console | 1 heure de console | 10 | 1 a day |
+| ★ | 30 minutes of screen | 30 min d'écran | 5 | 2 a day |
+| ★ | 1 hour of console | 1 h de console | 10 | 1 a day |
 | ★ | Choosing the film | Choisir le film | 5 | |
 | | One more episode | Un épisode de plus | 4 | 1 a day |
 | | Film night with popcorn | Soirée film et pop-corn | 15 | 1 a week |
 | | **Friends and outings** | | | |
-| ★ | A ride to a friend's | Être déposé chez un copain | 10 | |
+| ★ | A ride to a friend's | Aller chez un copain | 10 | |
 | ★ | Sleepover | Soirée pyjama | 40 | |
 | | Inviting a friend for the afternoon | Inviter un copain l'après-midi | 12 | |
 | | Going to the playground of their choice | Aller au parc de son choix | 8 | |

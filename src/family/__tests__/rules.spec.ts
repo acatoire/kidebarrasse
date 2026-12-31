@@ -1,71 +1,109 @@
 import { describe, expect, it } from 'vitest'
 
-import { accept, ask, available, balance, refuse, report, tick, timesDone } from '../rules'
-import type { Family } from '../types'
+import { baseChores, baseRewards, starterChores, starterRewards } from '../catalogue'
+import {
+  accept,
+  addLine,
+  available,
+  balanceOf,
+  crowded,
+  newRequest,
+  NOTHING,
+  obstacle,
+  refuse,
+  report,
+  tick,
+  timesDone,
+  type Book,
+} from '../rules'
 
 const MONDAY = '2026-12-28'
 const SUNDAY = '2027-01-03'
 const NEXT_MONDAY = '2027-01-04'
+const NOON = new Date('2026-12-28T12:00:00Z')
+const BY = 'alix'
 
-const family = (more: Partial<Family> = {}): Family => ({
+const book = (more: Partial<Book> = {}): Book => ({
+  name: 'La tribu',
+  currency: 'goBilles',
   children: [
-    { id: 'sacha', firstName: 'Sacha', animal: 'octopus' },
-    { id: 'lou', firstName: 'Lou', animal: 'whale' },
+    { id: 'sacha', firstName: 'Sacha', animal: 'octopus', code: '' },
+    { id: 'lou', firstName: 'Lou', animal: 'whale', code: '' },
   ],
   chores: [
     {
       kind: 'daily',
       id: 'table',
       name: 'Mettre la table',
+      active: true,
       childIds: ['sacha', 'lou'],
       steps: [
         { times: 3, bonus: 4 },
         { times: 5, bonus: 10 },
       ],
+      occasions: 7,
     },
-    { kind: 'extra', id: 'car', name: 'Laver la voiture', price: 15 },
+    { kind: 'extra', id: 'car', name: 'Laver la voiture', active: true, price: 15 },
   ],
   rewards: [
-    { id: 'film', name: 'Choisir le film', price: 5 },
-    { id: 'pyjama', name: 'Soirée pyjama', price: 40 },
+    { id: 'film', name: 'Choisir le film', active: true, price: 5, minutes: null, limit: null },
+    {
+      id: 'screen',
+      name: "30 min d'écran",
+      active: true,
+      price: 1,
+      minutes: 30,
+      limit: { times: 2, per: 'day' },
+    },
+    { id: 'pyjama', name: 'Soirée pyjama', active: true, price: 40, minutes: null, limit: null },
   ],
   reports: [],
   requests: [],
   pauses: [],
-  goBilles: [],
-  euros: [],
-  wishes: [],
-  chests: [],
+  balances: {},
+  pockets: {},
+  adults: [],
+  devices: [],
+  lines: [],
   ...more,
+})
+
+const goBilles = (of: Book, childId = 'sacha') => balanceOf(of, childId).goBilles
+const yes = (to: Book, id: string) => accept(to, id, BY, NOON, MONDAY)
+const ask = (to: Book, id: string, rewardId: string, day = MONDAY): Book => ({
+  ...to,
+  requests: [...to.requests, newRequest(to, id, 'sacha', rewardId, day)],
 })
 
 let next = 0
 /** Sets the table this many times. */
-const setTable = (start: Family, times: number, day = MONDAY, childId = 'sacha'): Family =>
-  Array.from({ length: times }).reduce<Family>(
-    (current) => tick(current, { id: `r${next++}`, childId, choreId: 'table', day }),
+const setTable = (start: Book, times: number, day = MONDAY, childId = 'sacha'): Book =>
+  Array.from({ length: times }).reduce<Book>(
+    (current) => tick(current, { id: `r${next++}`, childId, choreId: 'table', day }, BY),
     start,
   )
 
 describe('extras', () => {
-  const said = report(family(), { id: 'one', childId: 'sacha', choreId: 'car', day: MONDAY })
+  const said = report(book(), { id: 'one', childId: 'sacha', choreId: 'car', day: MONDAY })
 
   it('earns nothing until an adult confirms', () => {
-    expect(balance(said.goBilles, 'sacha')).toBe(0)
-    expect(balance(accept(said, 'one').goBilles, 'sacha')).toBe(15)
+    expect(goBilles(said)).toBe(0)
+    expect(goBilles(yes(said, 'one'))).toBe(15)
   })
 
   it('counts once when two adults confirm', () => {
-    expect(balance(accept(accept(said, 'one'), 'one').goBilles, 'sacha')).toBe(15)
+    expect(goBilles(yes(yes(said, 'one'), 'one'))).toBe(15)
   })
 
   it('keeps the first answer', () => {
-    expect(balance(accept(refuse(said, 'one'), 'one').goBilles, 'sacha')).toBe(0)
-    expect(balance(refuse(accept(said, 'one'), 'one').goBilles, 'sacha')).toBe(15)
+    expect(goBilles(yes(refuse(said, 'one'), 'one'))).toBe(0)
+    expect(goBilles(refuse(yes(said, 'one'), 'one'))).toBe(15)
   })
 
-  it('goes to the child who did it', () => {
-    expect(balance(accept(said, 'one').goBilles, 'lou')).toBe(0)
+  it('goes to the child who did it, and says which adult confirmed', () => {
+    const confirmed = yes(said, 'one')
+    expect(goBilles(confirmed, 'lou')).toBe(0)
+    expect(confirmed.lines).toMatchObject([{ by: BY, day: MONDAY, reason: 'Laver la voiture' }])
   })
 })
 
@@ -77,59 +115,67 @@ describe('the goal of the week', () => {
     [5, 10],
     [7, 10],
   ])('earns, for %i times, %i goBilles in all', (times, earned) => {
-    expect(balance(setTable(family(), times).goBilles, 'sacha')).toBe(earned)
+    expect(goBilles(setTable(book(), times))).toBe(earned)
   })
 
   it('starts again the next week', () => {
-    const done = setTable(setTable(family(), 2), 2, NEXT_MONDAY)
-    expect(balance(done.goBilles, 'sacha')).toBe(0)
+    const done = setTable(setTable(book(), 2), 2, NEXT_MONDAY)
+    expect(goBilles(done)).toBe(0)
     expect(timesDone(done, 'sacha', 'table', NEXT_MONDAY)).toBe(2)
   })
 
   it('counts the day it was done, even when an adult confirms it the week after', () => {
-    const late = report(setTable(family(), 2), {
+    const late = report(setTable(book(), 2), {
       id: 'late',
       childId: 'sacha',
       choreId: 'table',
       day: SUNDAY,
     })
-    expect(balance(accept(late, 'late').goBilles, 'sacha')).toBe(4)
+    expect(goBilles(accept(late, 'late', BY, NOON, NEXT_MONDAY))).toBe(4)
   })
 
   it('does not count in a paused week, while extras still earn', () => {
-    const paused = family({ pauses: [{ childId: 'sacha', week: MONDAY }] })
-    expect(balance(setTable(paused, 5).goBilles, 'sacha')).toBe(0)
-    const washed = tick(paused, { id: 'w', childId: 'sacha', choreId: 'car', day: MONDAY })
-    expect(balance(washed.goBilles, 'sacha')).toBe(15)
+    const paused = book({ pauses: [{ childId: 'sacha', week: MONDAY }] })
+    expect(goBilles(setTable(paused, 5))).toBe(0)
+    const washed = tick(paused, { id: 'w', childId: 'sacha', choreId: 'car', day: MONDAY }, BY)
+    expect(goBilles(washed)).toBe(15)
   })
 
   it('keeps what was earned when the bonus becomes smaller during the week', () => {
-    const done = setTable(family(), 3)
-    const cheaper: Family = {
+    const done = setTable(book(), 3)
+    const cheaper: Book = {
       ...done,
       chores: done.chores.map((chore) =>
         chore.kind === 'daily' ? { ...chore, steps: [{ times: 3, bonus: 1 }] } : chore,
       ),
     }
-    expect(balance(setTable(cheaper, 1).goBilles, 'sacha')).toBe(4)
+    expect(goBilles(setTable(cheaper, 1))).toBe(4)
+  })
+
+  it('warns when the children would need more occasions than the week has', () => {
+    expect(crowded(book())).toMatchObject([{ chore: { id: 'table' }, needed: 10 }])
+    const alone = book()
+    alone.chores = alone.chores.map((chore) =>
+      chore.kind === 'daily' ? { ...chore, childIds: ['sacha', 'gone'] } : chore,
+    )
+    expect(crowded(alone)).toEqual([])
   })
 })
 
 describe('rewards', () => {
-  const rich = family({
-    goBilles: [{ id: 'start', childId: 'sacha', amount: 8, reason: 'Avant' }],
-  })
-  const asked = ask(rich, 'please', 'sacha', 'film')
+  const start = { ...NOTHING, childId: 'sacha', reason: 'Avant', day: MONDAY, by: BY }
+  const rich = addLine(book(), { ...start, id: 'start', goBilles: 8 })
+  const asked = ask(rich, 'please', 'film')
 
   it('sets the price aside', () => {
     expect(available(asked, 'sacha')).toBe(3)
-    expect(balance(asked.goBilles, 'sacha')).toBe(8)
+    expect(goBilles(asked)).toBe(8)
   })
 
   it('spends it when an adult accepts, once', () => {
-    const accepted = accept(accept(asked, 'please'), 'please')
+    const accepted = yes(yes(asked, 'please'), 'please')
     expect(available(accepted, 'sacha')).toBe(3)
-    expect(balance(accepted.goBilles, 'sacha')).toBe(3)
+    expect(goBilles(accepted)).toBe(3)
   })
 
   it('gives it back in full when an adult refuses', () => {
@@ -137,7 +183,35 @@ describe('rewards', () => {
   })
 
   it('refuses what the child cannot afford, set aside included', () => {
-    expect(() => ask(rich, 'big', 'sacha', 'pyjama')).toThrow('Not enough goBilles')
-    expect(() => ask(asked, 'again', 'sacha', 'film')).toThrow('Not enough goBilles')
+    expect(() => ask(rich, 'big', 'pyjama')).toThrow('price')
+    expect(() => ask(asked, 'again', 'film')).toThrow('price')
   })
+
+  it('starts a timer when it lasts', () => {
+    const accepted = yes(ask(rich, 'watch', 'screen'), 'watch')
+    expect(accepted.requests[0]?.endsAt).toEqual(new Date('2026-12-28T12:30:00Z'))
+    expect(yes(asked, 'please').requests[0]?.endsAt).toBeNull()
+  })
+
+  it('has a limit per day, which a refusal does not use up', () => {
+    const screen = rich.rewards[1]!
+    const twice = ask(ask(rich, 'a', 'screen'), 'b', 'screen')
+    expect(() => ask(twice, 'c', 'screen')).toThrow('limit')
+    expect(obstacle(twice, 'sacha', screen, '2026-12-29')).toBeNull()
+    expect(obstacle(refuse(twice, 'a'), 'sacha', screen, MONDAY)).toBeNull()
+    expect(obstacle(twice, 'lou', screen, MONDAY)).toBe('price')
+  })
+})
+
+it('never lets a balance go below zero', () => {
+  const line = { ...NOTHING, id: 'x', childId: 'sacha', reason: 'Achat', day: MONDAY, by: BY }
+  expect(() => addLine(book(), { ...line, euros: -1 })).toThrow('Below zero')
+})
+
+it('has a catalogue without two lines of the same id, and a short start', () => {
+  const ids = [...baseChores([]), ...baseRewards()].map(({ id }) => id)
+  expect(new Set(ids).size).toBe(ids.length)
+  expect(ids).toHaveLength(54)
+  expect(starterChores(['a'])).toHaveLength(8)
+  expect(starterRewards()).toHaveLength(6)
 })

@@ -1,32 +1,69 @@
-import type { Chore, DailyChore, Day, Family, Line, Report } from './types'
+import type {
+  Amounts,
+  Chore,
+  DailyChore,
+  Day,
+  Family,
+  Line,
+  Report,
+  Request,
+  Reward,
+} from './types'
 import { weekOf } from './week'
 
-// The rules of the game. Each function takes a family and gives the next one, without changing it.
+// The rules of the game. Each function that changes something takes a family and gives the next one.
 
-function find<T extends { id: string }>(items: T[], id: string): T {
+/** A family with all its movements: the made-up one. Firestore keeps them apart, and only adds to them. */
+export interface Book extends Family {
+  lines: Line[]
+}
+
+export const NOTHING: Amounts = { goBilles: 0, euros: 0, savings: 0 }
+
+/** Who does something, and when. */
+export interface Act {
+  by: string
+  day: Day
+}
+
+export function find<T extends { id: string }>(items: T[], id: string): T {
   const item = items.find((candidate) => candidate.id === id)
   if (!item) throw new Error(`Unknown: ${id}`)
   return item
 }
 
-const add = (lines: Line[], line: Line): Line[] =>
-  lines.some(({ id }) => id === line.id) ? lines : [...lines, line]
+export const balanceOf = ({ balances }: Family, childId: string): Amounts =>
+  balances[childId] ?? NOTHING
 
-const sum = (amounts: number[]) => amounts.reduce((total, amount) => total + amount, 0)
+export const plus = (a: Amounts, b: Amounts): Amounts => ({
+  goBilles: a.goBilles + b.goBilles,
+  euros: a.euros + b.euros,
+  savings: a.savings + b.savings,
+})
 
-export const balance = (lines: Line[], childId: string): number =>
-  sum(lines.filter((line) => line.childId === childId).map(({ amount }) => amount))
+/** Whether nothing is below zero. */
+export const isPossible = ({ goBilles, euros, savings }: Amounts): boolean =>
+  goBilles >= 0 && euros >= 0 && savings >= 0
+
+/** Adds a movement, unless it is already there. */
+export function addLine(book: Book, line: Line): Book {
+  if (book.lines.some(({ id }) => id === line.id)) return book
+  const balance = plus(balanceOf(book, line.childId), line)
+  if (!isPossible(balance)) throw new Error(`Below zero: ${line.reason}`)
+  return {
+    ...book,
+    lines: [...book.lines, line],
+    balances: { ...book.balances, [line.childId]: balance },
+  }
+}
 
 /** The goBilles a child can still spend: what they asked for is set aside. */
-export const available = ({ goBilles, requests }: Family, childId: string): number =>
-  balance(goBilles, childId) -
-  sum(
-    requests
-      .filter((request) => request.childId === childId && request.status === 'waiting')
-      .map(({ price }) => price),
-  )
+export const available = (family: Family, childId: string): number =>
+  family.requests
+    .filter((request) => request.childId === childId && request.status === 'waiting')
+    .reduce((left, { price }) => left - price, balanceOf(family, childId).goBilles)
 
-export const isPaused = ({ pauses }: Family, childId: string, week: Day): boolean =>
+export const isPaused = ({ pauses }: Pick<Family, 'pauses'>, childId: string, week: Day): boolean =>
   pauses.some((pause) => pause.childId === childId && pause.week === week)
 
 /** How many times a chore was confirmed in this week: the day it was done counts, not the day of the answer. */
@@ -44,113 +81,159 @@ export const timesDone = (
       weekOf(report.day) === week,
   ).length
 
+/** The goals of a child this week. */
+export const goalsOf = ({ chores }: Family, childId: string): DailyChore[] =>
+  chores.filter(
+    (chore): chore is DailyChore =>
+      chore.kind === 'daily' && chore.active && chore.childIds.includes(childId),
+  )
+
+export const goalId = (childId: string, choreId: string, week: Day) =>
+  `goal:${childId}:${choreId}:${week}`
+
 /** What a goal earns now that the chore was done this many times, on top of what the week already gave. */
 export function goalLine(
   childId: string,
   chore: DailyChore,
   week: Day,
-  done: number,
-  already: number,
+  { done, credited }: { done: number; credited: number },
+  act: Act,
 ): Line | null {
   const reached = chore.steps.filter(({ times }) => times <= done).at(-1)
-  if (!reached || reached.bonus <= already) return null
+  if (!reached || reached.bonus <= credited) return null
   return {
+    ...NOTHING,
+    ...act,
     id: `${goalId(childId, chore.id, week)}:${reached.times}`,
     childId,
-    amount: reached.bonus - already,
+    goBilles: reached.bonus - credited,
     reason: chore.name,
   }
 }
 
-export const goalId = (childId: string, choreId: string, week: Day) =>
-  `goal:${childId}:${choreId}:${week}`
+export const extraLine = (reportId: string, childId: string, chore: Chore, act: Act): Line => ({
+  ...NOTHING,
+  ...act,
+  id: `report:${reportId}`,
+  childId,
+  goBilles: chore.kind === 'extra' ? chore.price : 0,
+  reason: chore.name,
+})
 
-function creditGoal(family: Family, childId: string, chore: DailyChore, week: Day): Family {
-  if (!chore.childIds.includes(childId) || isPaused(family, childId, week)) return family
-  const already = sum(
-    family.goBilles
-      .filter(({ id }) => id.startsWith(`${goalId(childId, chore.id, week)}:`))
-      .map(({ amount }) => amount),
-  )
-  const done = timesDone(family, childId, chore.id, week)
-  const line = goalLine(childId, chore, week, done, already)
-  return line ? { ...family, goBilles: add(family.goBilles, line) } : family
+export const requestLine = ({ id, childId, name, price }: Request, act: Act): Line => ({
+  ...NOTHING,
+  ...act,
+  id: `request:${id}`,
+  childId,
+  goBilles: -price,
+  reason: name,
+})
+
+/** When the timer of a reward stops, if it has one. */
+export const endOf = ({ minutes }: Pick<Request, 'minutes'>, now: Date): Date | null =>
+  minutes === null ? null : new Date(now.getTime() + minutes * 60_000)
+
+function credit(book: Book, { id, childId, choreId, day }: Report, act: Act): Book {
+  const chore = find(book.chores, choreId)
+  if (chore.kind === 'extra') return addLine(book, extraLine(id, childId, chore, act))
+  const week = weekOf(day)
+  if (!chore.childIds.includes(childId) || isPaused(book, childId, week)) return book
+  const credited = book.lines
+    .filter((line) => line.id.startsWith(`${goalId(childId, choreId, week)}:`))
+    .reduce((sum, { goBilles }) => sum + goBilles, 0)
+  const done = timesDone(book, childId, choreId, week)
+  const line = goalLine(childId, chore, week, { done, credited }, act)
+  return line ? addLine(book, line) : book
 }
-
-function credit(family: Family, { id, childId, choreId, day }: Report): Family {
-  const chore: Chore = find(family.chores, choreId)
-  if (chore.kind === 'daily') return creditGoal(family, childId, chore, weekOf(day))
-  return {
-    ...family,
-    goBilles: add(family.goBilles, {
-      id: `report:${id}`,
-      childId,
-      amount: chore.price,
-      reason: chore.name,
-    }),
-  }
-}
-
-const withStatus = <T extends { id: string; status: string }>(
-  items: T[],
-  id: string,
-  status: T['status'],
-): T[] => items.map((item) => (item.id === id ? { ...item, status } : item))
 
 /** A child says that a chore is done. */
-export function report(family: Family, said: Omit<Report, 'status'>): Family {
-  find(family.children, said.childId)
-  find(family.chores, said.choreId)
-  return { ...family, reports: [...family.reports, { ...said, status: 'waiting' }] }
+export function report(book: Book, said: Omit<Report, 'status'>): Book {
+  find(book.children, said.childId)
+  find(book.chores, said.choreId)
+  return { ...book, reports: [...book.reports, { ...said, status: 'waiting' }] }
 }
 
 /** An adult says that a chore is done. */
-export const tick = (family: Family, said: Omit<Report, 'status'>): Family =>
-  accept(report(family, said), said.id)
+export const tick = (book: Book, said: Omit<Report, 'status'>, by: string): Book =>
+  accept(report(book, said), said.id, by, new Date(`${said.day}T12:00:00`), said.day)
 
-/** A child asks for a reward, whose price is set aside. */
-export function ask(family: Family, id: string, childId: string, rewardId: string): Family {
-  find(family.children, childId)
-  const { name, price } = find(family.rewards, rewardId)
-  if (price > available(family, childId)) throw new Error(`Not enough goBilles: ${name}`)
-  return {
-    ...family,
-    requests: [...family.requests, { id, childId, name, price, status: 'waiting' }],
+/** Why a child cannot have a reward now, if so. */
+export function obstacle(
+  family: Family,
+  childId: string,
+  reward: Reward,
+  day: Day,
+): 'price' | 'limit' | null {
+  if (reward.limit) {
+    const { times, per } = reward.limit
+    const had = family.requests.filter(
+      (request) =>
+        request.childId === childId &&
+        request.rewardId === reward.id &&
+        request.status !== 'refused' &&
+        (per === 'day' ? request.day === day : weekOf(request.day) === weekOf(day)),
+    )
+    if (had.length >= times) return 'limit'
   }
+  return reward.price > available(family, childId) ? 'price' : null
 }
 
+/** What a child asks for: its price is set aside. Fails when they cannot have it. */
+export function newRequest(
+  family: Family,
+  id: string,
+  childId: string,
+  rewardId: string,
+  day: Day,
+): Request {
+  find(family.children, childId)
+  const reward = find(family.rewards, rewardId)
+  const no = reward.active ? obstacle(family, childId, reward, day) : 'limit'
+  if (no) throw new Error(`Not possible (${no}): ${reward.name}`)
+  const { name, price, minutes } = reward
+  return { id, childId, rewardId, name, price, minutes, day, status: 'waiting', endsAt: null }
+}
+
+const change = <T extends { id: string }>(items: T[], id: string, changes: Partial<T>): T[] =>
+  items.map((item) => (item.id === id ? { ...item, ...changes } : item))
+
 /** Confirms a chore or accepts a reward. Changes nothing once someone has answered. */
-export function accept(family: Family, id: string): Family {
-  const done = family.reports.find((candidate) => candidate.id === id)
+export function accept(book: Book, id: string, by: string, now: Date, day: Day): Book {
+  const act = { by, day }
+  const done = book.reports.find((candidate) => candidate.id === id)
   if (done?.status === 'waiting') {
-    return credit({ ...family, reports: withStatus(family.reports, id, 'confirmed') }, done)
+    return credit(
+      { ...book, reports: change(book.reports, id, { status: 'confirmed' }) },
+      done,
+      act,
+    )
   }
-  const wanted = family.requests.find((candidate) => candidate.id === id)
+  const wanted = book.requests.find((candidate) => candidate.id === id)
   if (wanted?.status === 'waiting') {
-    const { childId, name, price } = wanted
-    return {
-      ...family,
-      requests: withStatus(family.requests, id, 'accepted'),
-      goBilles: add(family.goBilles, {
-        id: `request:${id}`,
-        childId,
-        amount: -price,
-        reason: name,
-      }),
-    }
+    const requests = change(book.requests, id, { status: 'accepted', endsAt: endOf(wanted, now) })
+    return addLine({ ...book, requests }, requestLine(wanted, act))
   }
-  return family
+  return book
 }
 
 /** Takes nothing away: the chore does not count, or what was set aside comes back. */
-export function refuse(family: Family, id: string): Family {
+export function refuse(book: Book, id: string): Book {
   const isWaiting = (item: { id: string; status: string }) =>
     item.id === id && item.status === 'waiting'
-  if (family.reports.some(isWaiting)) {
-    return { ...family, reports: withStatus(family.reports, id, 'refused') }
+  if (book.reports.some(isWaiting)) {
+    return { ...book, reports: change(book.reports, id, { status: 'refused' }) }
   }
-  if (family.requests.some(isWaiting)) {
-    return { ...family, requests: withStatus(family.requests, id, 'refused') }
+  if (book.requests.some(isWaiting)) {
+    return { ...book, requests: change(book.requests, id, { status: 'refused' }) }
   }
-  return family
+  return book
 }
+
+/** The goals that cannot all be reached: together, the children would need more occasions than the week has. */
+export const crowded = (family: Family): { chore: DailyChore; needed: number }[] =>
+  family.chores.flatMap((chore) => {
+    if (chore.kind !== 'daily' || !chore.active || chore.occasions === null) return []
+    const many = family.children.filter(({ id }) => chore.childIds.includes(id)).length
+    const needed = many * (chore.steps.at(-1)?.times ?? 0)
+    return needed > chore.occasions ? [{ chore, needed }] : []
+  })

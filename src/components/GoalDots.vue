@@ -25,7 +25,7 @@ span {
 i {
   width: 18px;
   height: 18px;
-  border: 3px solid var(--mist);
+  border: 3px solid var(--dot, var(--mist));
   border-radius: 50%;
 }
 
@@ -36,6 +36,6 @@ i {
 }
 
 .filled {
-  background: var(--foam);
+  background: var(--dot-filled, var(--foam));
 }
 </style>
