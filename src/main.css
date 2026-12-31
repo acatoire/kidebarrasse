@@ -238,6 +238,11 @@ legend {
     font-size: 1rem;
   }
 
+  /* The menu at the bottom covers the end of the page */
+  body:has(.tabs) {
+    padding-bottom: calc(3.6rem + env(safe-area-inset-bottom));
+  }
+
   h1 {
     font-size: 1.7rem;
   }
