@@ -1,0 +1,221 @@
+# Specification
+
+First version, written on 2026-12-31, to be read and corrected by Axel. What is decided is written plainly. What was
+added while writing, and still needs a yes, is marked **(proposal)**. The reasons are in
+[the research](research/01-idea/idea.md).
+
+## 1. The need
+
+Parents want children to help at home without arguing every evening, and to learn how to handle money. Children want to
+see what they have, and what they can get with it. The app is open to several families, each with its own chores, prices
+and rewards, and none sees another.
+
+**It has to stay useful when the children never touch it.** Ticking a chore takes a parent two taps from the home
+screen: if it takes longer, the app will not last a month.
+
+## 2. The family
+
+- **Adults** sign in with a Google account. One creates the family and invites the others with a link. They all have the
+  same rights: confirm, credit, change prices, pay pocket money. The history says who did what.
+- **Children** are a first name and an avatar: no account, no e-mail address, no password, no last name.
+- **Devices** are linked to the family by an adult. The new device shows a QR code, and the adult scans it with their
+  phone, already signed in. A linked device shows either all the children (shared screen) or only one (their own
+  tablet or phone).
+- On a shared screen, a child touches their avatar and types a short code, so that a brother or sister does not answer
+  for them.
+- An adult can unlink a device at any time **(proposal)**.
+
+## 3. Chores
+
+### Daily chores and extras
+
+| | Daily chore | Extra |
+|---|---|---|
+| Example | Setting the table | Washing the car |
+| Earns | A bonus, if the goal of the week is reached | Its price, each time |
+| Set by the adults | Goal per child, bonus | Price |
+
+- **Two steps in a goal**: a small bonus at the first (3 times), the full bonus at the second (5 times). The full bonus
+  replaces the small one. With all or nothing, a child who can no longer succeed on Thursday stops.
+- **Goals must fit in the week.** Two children who must each set the table 5 times need 10 occasions, and there are 7
+  dinners. Each chore has a number of times it can be done in a week, and the app warns the adult when the goals add up
+  to more.
+- **A paused week** for a child (shared custody, holidays, illness): the goals do not count, and nothing is lost. Extras
+  still earn **(proposal)**.
+- The week runs from Monday to Sunday **(proposal)**.
+
+### From "I did it" to the goBilles
+
+1. The child says it is done, on the shared screen, on their own device, or on a parent's phone in child mode.
+2. An adult confirms or refuses. Everything that is waiting can be confirmed in one go.
+3. An extra is credited at once. A daily chore moves the goal forward, and the bonus is credited as soon as a step is
+   reached.
+
+An adult who ticks a chore directly has nothing to confirm.
+
+**(proposal)**
+
+- A chore counts for the day it was done, not the day it was confirmed: a busy parent does not make a child lose their
+  bonus.
+- A refusal takes nothing away: the chore does not count, that is all. The adult may add a word.
+- When two adults answer at the same time, the first answer stands.
+
+## 4. The goBilles
+
+- Each child has a balance and a history.
+- **What is earned stays earned**: goBilles are never taken away as a punishment. An adult can correct a mistake, and the
+  correction shows in the history **(proposal)**.
+- They are never changed into euros, nor bought with euros, and they cannot be borrowed.
+- A family can rename its currency and choose its icon. The default is goBilles.
+
+## 5. Rewards
+
+The family's shop holds the rewards the adults picked or added: a name, an icon, a price and, if they wish, a limit per
+day or per week.
+
+1. The child asks for a reward they can afford. Its price is set aside.
+2. An adult accepts: the price is spent. Or refuses: the child gets it back in full.
+3. For a reward that lasts (console, screen), a timer starts when it is accepted, and the end is announced on the screen
+   and to the adults.
+
+**(proposal)**
+
+- For something to plan, like a sleepover, the adult can accept with a date.
+- The child can withdraw a request that has no answer yet.
+
+## 6. The catalogue
+
+- **A large base catalogue** of daily chores, extras and rewards, with their prices: see [catalogue.md](catalogue.md). A
+  new family starts with a short selection already switched on, and picks more from the rest.
+- **Everything can be changed**: an adult edits a name, an icon, a goal, a price or a limit, switches off what the family
+  does not use, and adds their own chores and rewards.
+- **Changing a price** counts from then on: what was already earned or asked for keeps its price **(proposal)**.
+
+### Ideas from other families
+
+An adult can look through the catalogues of other families, made anonymous, and copy what they like into their own.
+
+**(proposal)**
+
+- **Sharing is a choice**, off by default. Looking does not require sharing.
+- **Only the lines are shared**: name, icon, goal, price, limit. Never the family, the children, or what they did.
+- **A name typed by hand can give someone away** ("going to Grandma Jo's"). The adult sees exactly what will be shared and
+  ticks it line by line. Lines of the base catalogue whose name was not changed carry no such risk.
+- **Someone reads the new names before other families see them**, since anyone could write anything in an app that
+  children look at.
+- **Each family has its own scale.** A copied line shows its price beside that of an hour of console in the same
+  catalogue, so that the adult can adapt it.
+- It comes after the first version: it needs families who share.
+
+## 7. Pocket money
+
+Each child has an account in euros, kept by the parents. The app moves no real money: it says what the parents hold for
+the child.
+
+- **Pocket money** is added on its own, with an amount and a pace: every month or every week.
+- **Other lines** are added by hand: a birthday gift, something bought by a parent, cash handed over. A family that gives
+  cash each month writes it down, and the balance goes back to zero.
+- **Savings**: the child chooses something to save for, with its price, and puts part of the balance aside in a chest. An
+  adult opens the chest when the goal is reached, or before if the child changes their mind **(proposal)**.
+- The balance never goes below zero **(proposal)**.
+
+## 8. Screens
+
+### The dashboard
+
+For each child, two flasks side by side:
+
+- one fills with **goBilles**. Along its side, marks show the rewards at the height of their price, and a mark lights up
+  when the child can afford it;
+- one fills with **pirate coins**, the pocket money. Its marks are what the child wants to buy.
+
+Next to them: the goals of the week, what is waiting for an answer, the savings chest, and the timer when one is running.
+
+**(proposal)**
+
+- The top of a flask is the reward the child is aiming for, so that the level always moves in a way they can see.
+- The number is always written next to the flask, and each mark has a picture: a child who cannot read yet understands it.
+
+### The others
+
+| Screen | For | What it does |
+|---|---|---|
+| Home | Adult | What is waiting, and ticking a chore in two taps |
+| Child's page | Everyone | The dashboard of one child, with "I did it" and "I would like…" |
+| Child mode | Child, on a parent's phone | The child's page, without settings or confirmation. Leaving it asks for the adult's code |
+| Bank | Adult | Pocket money, other lines, savings, history |
+| Catalogue | Adult | Chores, goals, rewards and prices: pick, change, add |
+| Settings | Adult | Children, adults, devices, currency, notifications |
+
+## 9. Look
+
+The sea. GoBilles are glass marbles floating in the water, euros are pirate coins, and chests hold the savings and the
+bank. Everything a child touches is large, and each action shows something: a marble falls in the water, a chest opens.
+
+**(proposal)** Animations stay short, and stop when the device asks for less motion. Texts stay readable on the water,
+in daylight and in the evening.
+
+## 10. Notifications
+
+- **Adults**: a chore to confirm, a reward asked for, the end of a timer.
+- **At most a few a day**: chores to confirm are grouped in one evening message, at a time the family chooses. A reward
+  is announced at once, since the child is waiting. **(proposal)**
+- On an iPhone, notifications work only once the app is on the home screen.
+
+## 11. Children's data
+
+- Kept: first name, avatar, chores, goBilles, pocket money. Nothing else: no last name, no date of birth, no photo, no
+  address.
+- Only the adults of the family and its linked devices can read them. This is enforced by the database rules, not only
+  by the screens. The shared catalogues hold none of it.
+- An adult can delete a child or the whole family, and everything goes with it **(proposal)**.
+- Before opening to families we do not know: a privacy page, and a check of what the law asks for when an app holds data
+  about minors.
+
+## 12. Technical direction (proposal)
+
+A web app that can be installed on a phone, a tablet or a computer (PWA), in TypeScript with Vue, and Firebase for the
+accounts and the data. The aim is to stay within the free plans. To settle before writing code:
+
+- **Linked devices.** They have no Google account, but the database rules must recognise them. Firebase's anonymous
+  sign-in gives a device a technical identity, which an adult adds to the family. The rules then let it read the family,
+  report a chore and ask for a reward, but never confirm or accept.
+- **Child mode on a parent's phone** hides the settings, but the phone stays signed in as the parent. It stops a curious
+  child, not a determined teenager.
+- **Pocket money on the right day.** Firebase's free plan runs nothing on a schedule. The app can add the missing
+  payments when someone opens it, each with its real date, and never twice.
+- **The evening message** does need something that runs on a schedule, outside Firebase.
+- **History first.** Balances come from a list of lines, never edited. Loans can then be added without changing the rest.
+
+**The repository is public**: the database rules can be read by anyone, so they must be tested. No key, password or
+e-mail address in the code. Checks run on GitHub's own machines, never on a personal one.
+
+## 13. First version, and later
+
+**In the first version**, in this order **(proposal)**:
+
+1. Family, children, base catalogue, goals and goBilles, on the parents' phones.
+2. The shop, the requests and the timer.
+3. Pocket money and savings.
+4. The dashboard, on linked devices.
+5. Notifications.
+
+**Later**
+
+- **Ideas from other families**: see [section 6](#6-the-catalogue).
+- **Loans, in euros**: asked for by the child, accepted by an adult, paid back from each payment by a share fixed at the
+  start, so that the child always receives something. One at a time, up to about three months of pocket money, without
+  interest.
+- **Unlocking a console** on its own when an adult accepts the reward, starting with Nintendo. To check first: whether
+  Nintendo offers a supported way to do it.
+- **Rewards that need no answer**, once a console can be unlocked.
+
+## 14. Open questions
+
+- On a shared screen, does everyone see each child's **euros**, or only the goBilles? Brothers and sisters compare, and
+  so do guests.
+- Should **seeing friends** be for sale at all? One option: ordinary visits stay free, and only the extra ride or the
+  sleepover has a price.
+- Which **families** try it first, with children of what ages?
+- Who reads the names typed by families before they are shared?
+- Is the **name** free?
