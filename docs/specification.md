@@ -121,7 +121,10 @@ the child.
 
 ### Interest on savings
 
-The adults choose a **monthly rate** for each child's chest, and pay the interest themselves. The default is 0 %.
+Two settings for each child's chest, which work together:
+
+- **A monthly rate**, chosen by the adults, who pay the interest themselves. The default is 0 %.
+- **A fixed part of each payment** of pocket money, which goes into the chest on its own. The default is nothing.
 
 **(proposal)**
 
@@ -131,7 +134,6 @@ The adults choose a **monthly rate** for each child's chest, and pay the interes
   100 € become 180 € in a year. The app shows the adult what a rate may cost before they accept it.
 - The app says that a real bank pays far less, and counts by the year. Otherwise the child learns a wrong order of
   magnitude.
-- A fixed part of each payment can go into the chest on its own.
 
 ### The forecast chart
 
