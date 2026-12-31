@@ -16,15 +16,21 @@
     "lint:eslint": "eslint . --cache",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "check": "run-s format:check lint type-check test build-only"
+    "check": "run-s format:check lint type-check test build-only",
+    "test:rules": "node tests/with-emulators.mjs firestore \"vitest run --config tests/rules/vitest.config.ts\"",
+    "test:e2e": "node tests/with-emulators.mjs auth,firestore \"playwright test\"",
+    "dev:emulators": "node tests/with-emulators.mjs auth,firestore vite"
   },
   "dependencies": {
     "@fontsource/atkinson-hyperlegible": "^5.0.0",
     "@fontsource/lilita-one": "^5.0.0",
+    "firebase": "^13.5.1",
     "vue": "^3.5.47",
     "vue-router": "^5.6.1"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "@playwright/test": "^1.65.1",
     "@tsconfig/node26": "^26.0.2",
     "@types/jsdom": "^30.0.0",
     "@types/node": "^26.6.11",

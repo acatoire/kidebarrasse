@@ -44,26 +44,37 @@ export const timesDone = (
       weekOf(report.day) === week,
   ).length
 
-/** Credits the bonus of the week, if a step was just reached. A later step adds what is missing to the one before. */
+/** What a goal earns now that the chore was done this many times, on top of what the week already gave. */
+export function goalLine(
+  childId: string,
+  chore: DailyChore,
+  week: Day,
+  done: number,
+  already: number,
+): Line | null {
+  const reached = chore.steps.filter(({ times }) => times <= done).at(-1)
+  if (!reached || reached.bonus <= already) return null
+  return {
+    id: `${goalId(childId, chore.id, week)}:${reached.times}`,
+    childId,
+    amount: reached.bonus - already,
+    reason: chore.name,
+  }
+}
+
+export const goalId = (childId: string, choreId: string, week: Day) =>
+  `goal:${childId}:${choreId}:${week}`
+
 function creditGoal(family: Family, childId: string, chore: DailyChore, week: Day): Family {
   if (!chore.childIds.includes(childId) || isPaused(family, childId, week)) return family
-  const done = timesDone(family, childId, chore.id, week)
-  const reached = chore.steps.filter(({ times }) => times <= done).at(-1)
-  if (!reached) return family
-  const goal = `goal:${childId}:${chore.id}:${week}:`
   const already = sum(
-    family.goBilles.filter(({ id }) => id.startsWith(goal)).map(({ amount }) => amount),
+    family.goBilles
+      .filter(({ id }) => id.startsWith(`${goalId(childId, chore.id, week)}:`))
+      .map(({ amount }) => amount),
   )
-  if (reached.bonus <= already) return family
-  return {
-    ...family,
-    goBilles: add(family.goBilles, {
-      id: `${goal}${reached.times}`,
-      childId,
-      amount: reached.bonus - already,
-      reason: chore.name,
-    }),
-  }
+  const done = timesDone(family, childId, chore.id, week)
+  const line = goalLine(childId, chore, week, done, already)
+  return line ? { ...family, goBilles: add(family.goBilles, line) } : family
 }
 
 function credit(family: Family, { id, childId, choreId, day }: Report): Family {

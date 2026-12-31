@@ -1,13 +1,23 @@
 import { mount } from '@vue/test-utils'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 
 import App from '../App.vue'
 import router from '../router'
+import { leaveDemo, startDemo } from '../session'
 
 it('opens on the home page', async () => {
   await router.push('/')
   const app = mount(App, { global: { plugins: [router] } })
   expect(app.get('h1').text()).toBe('Kidébarrasse')
+})
+
+it('opens the made-up family, and comes back when leaving it', async () => {
+  await router.push('/tableau-de-bord')
+  expect(router.currentRoute.value.name).toBe('home')
+  await startDemo()
+  await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('parent'))
+  await leaveDemo()
+  await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('home'))
 })
 
 it('sends an unknown address to the home page', async () => {

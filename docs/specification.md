@@ -15,8 +15,11 @@ screen: if it takes longer, the app will not last a month.
 
 ## 2. The family
 
-- **Adults** sign in with a Google account. One creates the family and invites the others with a link. They all have the
-  same rights: confirm, credit, change prices, pay pocket money. The history says who did what.
+- **Adults** sign in with a Google account. **Anyone can create an account**, and one or several families with it. Each
+  family has a name, a nickname rather than the last name.
+- An adult invites the others with a link, family by family. The link works once, for a week. An adult can be in several
+  families, for example a grandparent, and goes from one to the other. In a family, all adults have the same rights:
+  confirm, credit, change prices, pay pocket money. The history says who did what.
 - **Children** are a first name and an avatar: no account, no e-mail address, no password, no last name.
 - **Devices** are linked to the family by an adult. The new device shows a QR code, and the adult scans it with their
   phone, already signed in. A linked device shows either all the children (shared screen) or only one (their own
@@ -219,13 +222,13 @@ in daylight and in the evening.
 
 ## 11. Children's data
 
-- Kept: first name, avatar, chores, goBilles, pocket money. Nothing else: no last name, no date of birth, no photo, no
+- Kept: the nickname of the family, first name, avatar, chores, goBilles, pocket money. Nothing else: no last name, no date of birth, no photo, no
   address.
 - Only the adults of the family and its linked devices can read them. This is enforced by the database rules, not only
   by the screens. The shared catalogues hold none of it.
 - An adult can delete a child or the whole family, and everything goes with it **(proposal)**.
-- Before opening to families we do not know: a privacy page, and a check of what the law asks for when an app holds data
-  about minors.
+- **Before the app is online**, since anyone can create an account: a privacy page, a way to delete a family and an
+  account, and a check of what the law asks for when an app holds data about minors.
 
 ## 12. Technical direction
 

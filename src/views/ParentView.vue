@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 
-import DemoBar from '@/components/DemoBar.vue'
 import SeaHeader from '@/components/SeaHeader.vue'
 import { timesDone } from '@/family/rules'
 import type { Chore, Report } from '@/family/types'
 import { dayOf, weekOf } from '@/family/week'
-import { store, useFamily } from '@/session'
+import { useFamily, useStore } from '@/session'
 import { rank } from '@/words'
 
-const family = useFamily()
+const store = useStore()
+const family = await useFamily()
 
 const nameOf = (childId: string) =>
   family.value.children.find(({ id }) => id === childId)?.firstName ?? ''
@@ -61,25 +61,33 @@ const title = computed(() => {
 })
 
 const chosen = ref(family.value.children[0]?.id ?? '')
-const chores = computed(() =>
-  family.value.chores.filter(
-    (chore) => chore.kind === 'extra' || chore.childIds.includes(chosen.value),
-  ),
-)
+/** What comes back every day first, then the extras from the smallest to the biggest. */
+const chores = computed(() => {
+  const weight = (chore: Chore) => (chore.kind === 'daily' ? 0 : chore.price)
+  return family.value.chores
+    .filter((chore) => chore.kind === 'extra' || chore.childIds.includes(chosen.value))
+    .sort((a, b) => weight(a) - weight(b))
+})
 
 const message = ref('')
+/** Answers need the network: nothing changes on screen when they fail. */
+async function tryTo(act: () => Promise<void>, done = '') {
+  message.value = done
+  try {
+    await act()
+  } catch {
+    message.value = "Ça n'a pas marché. Vérifie ta connexion, puis réessaie."
+  }
+}
 function choose(childId: string) {
   chosen.value = childId
   message.value = ''
 }
-async function tick({ id, name }: Chore) {
-  await store.tick(chosen.value, id)
-  message.value = `${name} : noté pour ${nameOf(chosen.value)}.`
-}
+const tick = ({ id, name }: Chore) =>
+  tryTo(() => store.tick(chosen.value, id), `${name} : noté pour ${nameOf(chosen.value)}.`)
 </script>
 
 <template>
-  <DemoBar />
   <SeaHeader>
     <h1>{{ title }}</h1>
   </SeaHeader>
@@ -95,7 +103,7 @@ async function tick({ id, name }: Chore) {
             type="button"
             class="no"
             :aria-label="`Non : ${who}, ${what}`"
-            @click="store.refuse(id)"
+            @click="tryTo(() => store.refuse(id))"
           >
             Non
           </button>
@@ -103,7 +111,7 @@ async function tick({ id, name }: Chore) {
             type="button"
             class="button"
             :aria-label="`Oui : ${who}, ${what}`"
-            @click="store.accept([id])"
+            @click="tryTo(() => store.accept([id]))"
           >
             Oui
           </button>
@@ -113,7 +121,7 @@ async function tick({ id, name }: Chore) {
         v-if="waiting.length > 1"
         type="button"
         class="button dark"
-        @click="store.accept(waiting.map(({ id }) => id))"
+        @click="tryTo(() => store.accept(waiting.map(({ id }) => id)))"
       >
         Oui à tout
       </button>
