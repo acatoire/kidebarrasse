@@ -136,8 +136,9 @@ export interface PotItem {
   id: string
   kind: 'sale' | 'swear' | 'spending'
   name: string
-  /** Who said the swear word. */
+  /** Who said the swear word: an adult of the family, or someone close to it, by first name. */
   adultId?: string
+  guest?: string
   /** The child who proposed to sell it, if one did. */
   childId: string | null
   /** In cents. 0 until it is sold, or confirmed. */
@@ -145,6 +146,9 @@ export interface PotItem {
   status: 'proposed' | 'done' | 'refused'
   day: Day
 }
+
+/** Who swore. */
+export type Swearer = { adultId: string } | { guest: string }
 
 export interface Member {
   id: string
@@ -165,6 +169,8 @@ export interface Family {
   currency: string
   /** What all the goals of a month should earn a child. `MONTH_GOAL` when the family chose nothing. */
   monthGoal?: number
+  /** Aunts and friends who have a swear flask, by first name. */
+  guests?: string[]
   children: Child[]
   chores: Chore[]
   rewards: Reward[]
@@ -200,8 +206,10 @@ export interface FamilyStore {
   propose(childId: string | null, name: string): Promise<void>
   /** Keeps something that was proposed. */
   keep(id: string): Promise<void>
-  /** Says that an adult swore: it waits for an adult, then it costs them `SWEAR`. */
-  hearSwear(adultId: string, childId: string | null): Promise<void>
+  /**
+   * Says that someone swore. It waits for an adult, then it costs them `SWEAR`, and someone new gets a flask.
+   */
+  hearSwear(who: Swearer, childId: string | null): Promise<void>
 
   // What an adult does
   /** Something was sold: proposed before, or not. */
@@ -224,5 +232,7 @@ export interface FamilyStore {
   /** Children who are no longer in the list are erased, with all that is theirs. */
   saveFamily(changes: Pick<Family, 'name' | 'currency' | 'children'>): Promise<void>
   saveMonthGoal(monthGoal: number): Promise<void>
+  /** Takes the swear flask of someone away. What they paid stays in the pot. */
+  removeGuest(name: string): Promise<void>
   pause(childId: string, week: Day, paused: boolean): Promise<void>
 }

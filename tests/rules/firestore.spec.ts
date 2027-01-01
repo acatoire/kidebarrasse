@@ -479,8 +479,21 @@ describe('the family pot', () => {
       item({ kind: 'swear' }),
       swear({ amount: 5000 }),
       swear({ kind: 'sale' }),
+      swear({ guest: 'Tata Julie' }),
+      item({ kind: 'swear', guest: 'x'.repeat(31) }),
+      item({ guest: 'Tata Julie' }),
     ]) {
       await assertFails(setDoc(at(tablet, 'pot/wrong'), wrong))
+    }
+    // Someone close to the family, whom only an adult can give a flask
+    await assertSucceeds(
+      setDoc(at(tablet, 'pot/aunt'), item({ kind: 'swear', guest: 'Tata Julie' })),
+    )
+    const family = (db: Firestore) => doc(db, 'families/one')
+    await assertFails(updateDoc(family(tablet), { guests: ['Tata Julie'] }))
+    await assertSucceeds(updateDoc(family(as('alix')), { guests: ['Tata Julie'] }))
+    for (const guests of ['Tata Julie', [''], [3], Array.from({ length: 9 }, (_, i) => `${i}`)]) {
+      await assertFails(updateDoc(family(as('alix')), { guests }))
     }
     const confirm = (db: Firestore, by: string, euros: number) => {
       const batch = writeBatch(db)

@@ -120,6 +120,7 @@ function createBook(today: string, newId: () => string): Book {
     pockets: pocketsOf(today),
     pot: [],
     adults: [PARENT, OTHER],
+    guests: ['Tata Julie'],
     devices: [],
     lines: [],
   }
@@ -193,8 +194,8 @@ export function createDemoFamily(now = () => new Date()): FamilyStore {
     propose: (childId, name) =>
       change((current) => propose(current, newProposal(newId(), childId, name, today()))),
     keep: (id) => change((current) => keep(current, id)),
-    hearSwear: (adultId, childId) =>
-      change((current) => propose(current, newSwear(newId(), childId, adultId, today()))),
+    hearSwear: (who, childId) =>
+      change((current) => propose(current, newSwear(newId(), childId, who, today()))),
     sell: ({ id = newId(), name, childId }, amount) =>
       change((current) =>
         settle(
@@ -252,6 +253,11 @@ export function createDemoFamily(now = () => new Date()): FamilyStore {
     saveChore: (chore) => change((current) => ({ ...current, chores: put(current.chores, chore) })),
     saveReward: (reward) =>
       change((current) => ({ ...current, rewards: put(current.rewards, reward) })),
+    removeGuest: (name) =>
+      change((current) => ({
+        ...current,
+        guests: current.guests?.filter((guest) => guest !== name),
+      })),
     saveMonthGoal: (monthGoal) => change((current) => ({ ...current, monthGoal })),
     saveFamily: (changes) =>
       change((current) => {

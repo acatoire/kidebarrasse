@@ -28,6 +28,10 @@ import { contact } from '@/contact'
           à dire l'adresse e-mail, le nom et la photo du compte. La famille ne voit que le prénom,
           et les gros mots déclarés pour la cagnotte.
         </li>
+        <li>
+          <strong>Les proches</strong> qui ont une fiole à gros mots : un prénom ou un surnom, et le
+          nombre de gros mots.
+        </li>
         <li><strong>Les appareils reliés</strong> : un nom et un numéro au hasard.</li>
       </ul>
       <p>

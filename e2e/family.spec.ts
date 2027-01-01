@@ -156,6 +156,16 @@ test('a tablet without an account shows the family, reports and asks', async ({ 
   await alix.getByRole('button', { name: /^Oui : alix/ }).click()
   await expect(tablet.getByText('La cagnotte de la famille : 0,50 €')).toBeVisible()
 
+  // So did an aunt, who has no account: a yes gives her a flask of her own
+  await tablet.getByRole('button', { name: 'Un gros mot !' }).click()
+  await tablet.getByLabel("Quelqu'un d'autre ?").fill('Tata Julie')
+  await tablet.getByRole('button', { name: 'Ajouter' }).click()
+  await alix.getByRole('button', { name: /^Oui : Tata Julie/ }).click()
+  await expect(tablet.getByText('La cagnotte de la famille : 1 €')).toBeVisible()
+  await tablet.getByRole('button', { name: 'Un gros mot !' }).click()
+  await expect(tablet.getByRole('button', { name: 'Tata Julie' })).toBeVisible()
+  await tablet.getByRole('button', { name: 'Personne, fermer' }).click()
+
   // Trouble costs goBilles
   await alix.getByRole('button', { name: 'Lou', exact: true }).click()
   await alix.getByRole('button', { name: 'Bêtise' }).click()

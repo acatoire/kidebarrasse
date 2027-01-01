@@ -5,7 +5,7 @@ import { RouterLink } from 'vue-router'
 import ChildTabs from '@/components/ChildTabs.vue'
 import CodePad from '@/components/CodePad.vue'
 import SeaHeader from '@/components/SeaHeader.vue'
-import { SWEAR } from '@/family/pot'
+import { isNewGuest, SWEAR, swearerName } from '@/family/pot'
 import { available, timesDone } from '@/family/rules'
 import type { Chore, Report } from '@/family/types'
 import { dayOf, weekOf } from '@/family/week'
@@ -34,7 +34,7 @@ const weekday = (day: string) =>
   new Date(`${day}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long' })
 
 const waiting = computed(() => {
-  const { adults, chores, pot, reports, requests } = family.value
+  const { chores, pot, reports, requests } = family.value
   return [
     ...reports
       .filter(({ status }) => status === 'waiting')
@@ -61,11 +61,11 @@ const waiting = computed(() => {
       })),
     ...pot
       .filter(({ kind, status }) => kind === 'swear' && status === 'proposed')
-      .map(({ id, name, adultId }) => ({
-        id,
-        who: adults.find((adult) => adult.id === adultId)?.firstName ?? '',
-        what: name,
-        note: `+${inEuros(SWEAR)} dans la cagnotte`,
+      .map((item) => ({
+        id: item.id,
+        who: swearerName(family.value, item),
+        what: item.name,
+        note: `+${inEuros(SWEAR)} dans la cagnotte${isNewGuest(family.value, item) ? ', et une nouvelle fiole' : ''}`,
       })),
   ]
 })

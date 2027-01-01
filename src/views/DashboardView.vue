@@ -82,7 +82,7 @@ function open(child: Child) {
       </span>
     </RouterLink>
     <div class="foot">
-      <SwearButton v-if="family.adults.length" :adults="family.adults" />
+      <SwearButton :family="family" />
       <RouterLink :to="{ name: 'about' }">Comment ça marche ?</RouterLink>
     </div>
     <CodePad

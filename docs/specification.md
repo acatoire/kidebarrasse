@@ -152,9 +152,11 @@ A pot apart, for all the children together: what the family sells second-hand go
 - **A child proposes** something to sell, on any screen, without a code. An adult says how much it brought once it is sold,
   or that it is kept.
 - **An adult can note a sale directly**, and what the family spent.
-- **The swear jar**: on the shared screen and on the page of the pot, a child says which adult swore. Once an adult confirms,
-  like everything children say, 50 cents go into the pot. The page of the pot counts how many times each adult swore this
+- **The swear flasks**: on the shared screen and on the page of the pot, a child says who swore. Once an adult confirms, like
+  everything children say, 50 cents go into the pot. Each adult has a small flask there, with a coin for each time this
   month.
+- **Someone close to the family**, an aunt or a friend, can have one too: a child types their first name, and the adult who
+  confirms gives them their flask. They have no account. An adult can take the flask away: what was paid stays.
 - The pot has its own flask, with coins that stack up, and up to five common wishes drawn next to it. The shared screen
   shows what it holds and what is missing for the next wish.
 - It belongs to nobody in particular: it is not split between the children, and it earns no interest. The list says who had
