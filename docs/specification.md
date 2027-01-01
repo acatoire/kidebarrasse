@@ -133,6 +133,9 @@ the child.
   or takes a ready-made one from [the base catalogue](catalogue.md#wishes).
 - The balance never goes below zero **(proposal)**.
 
+On the same page, the adult chooses up to five rewards to draw next to the goBilles of each child. Without a choice, the
+app takes three: the cheapest, the dearest, and the one closest to the middle.
+
 ### The family pot
 
 A pot apart, for all the children together: what the family sells second-hand goes into it. It is asked for by Axel on

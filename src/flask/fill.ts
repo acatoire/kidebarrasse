@@ -5,6 +5,9 @@ export const CAPACITY = { marbles: 40, coins: 100 } as const
 
 export type Content = keyof typeof CAPACITY
 
+/** How many names fit next to a flask. The access rules know this number too. */
+export const MOST_MARKS = 5
+
 /** What one marble or one coin is worth, so that the largest amount still fits: 1, 2, 5, 10, 20… Coins start at 0.1. */
 export function unitValue(content: Content, largest: number): number {
   for (let power = content === 'coins' ? 0.1 : 1; ; power *= 10) {

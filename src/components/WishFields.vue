@@ -50,7 +50,7 @@ const free = computed(() => wishes.value.findIndex(isEmpty))
   <details v-if="left.length">
     <summary>Piocher dans {{ left.length }} idées</summary>
     <p v-if="free < 0">Vide une ligne pour prendre une de ces idées.</p>
-    <div class="ideas">
+    <div class="chips">
       <button
         v-for="idea in left"
         :key="idea.name"
@@ -80,32 +80,5 @@ const free = computed(() => wishes.value.findIndex(isEmpty))
   min-height: 2.5rem;
   padding: 0;
   border-radius: 50%;
-}
-
-summary {
-  min-height: 2.75rem;
-  padding-block: 0.6rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.ideas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  padding-top: 0.25rem;
-}
-
-.ideas button {
-  min-height: 2.5rem;
-  padding: 0.2rem 0.8rem;
-  border: 3px solid var(--water);
-  border-radius: 1.3rem;
-  background: #fff;
-}
-
-.ideas button:disabled {
-  color: inherit;
-  opacity: 0.5;
 }
 </style>

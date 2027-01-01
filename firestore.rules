@@ -425,9 +425,19 @@ service cloud.firestore {
             && wish.price > 0;
         }
 
+        // The ids of the rewards drawn next to the marbles
+        function areRewards(ids) {
+          return ids is list && ids.size() <= 5
+            && (ids.size() < 1 || isText(ids[0], 40))
+            && (ids.size() < 2 || isText(ids[1], 40))
+            && (ids.size() < 3 || isText(ids[2], 40))
+            && (ids.size() < 4 || isText(ids[3], 40))
+            && (ids.size() < 5 || isText(ids[4], 40));
+        }
+
         function isPocket(data) {
           return data.keys().hasOnly(['amount', 'pace', 'toChest', 'nextPay', 'payDay', 'rate', 'cap',
-              'nextInterest', 'goal', 'wishes'])
+              'nextInterest', 'goal', 'wishes', 'shownRewards'])
             && isCents(data.amount)
             && data.pace in ['week', 'month']
             && isCents(data.toChest) && data.toChest <= data.amount
@@ -442,7 +452,8 @@ service cloud.firestore {
             && (data.wishes.size() < 2 || isWish(data.wishes[1]))
             && (data.wishes.size() < 3 || isWish(data.wishes[2]))
             && (data.wishes.size() < 4 || isWish(data.wishes[3]))
-            && (data.wishes.size() < 5 || isWish(data.wishes[4]));
+            && (data.wishes.size() < 5 || isWish(data.wishes[4]))
+            && (!('shownRewards' in data) || areRewards(data.shownRewards));
         }
 
         allow read: if isMember(familyId);

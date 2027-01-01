@@ -3,6 +3,7 @@ import { computed, reactive, ref, toRaw, watch } from 'vue'
 
 import ChildTabs from '@/components/ChildTabs.vue'
 import EuroField from '@/components/EuroField.vue'
+import RewardPicker from '@/components/RewardPicker.vue'
 import SeaHeader from '@/components/SeaHeader.vue'
 import WishFields from '@/components/WishFields.vue'
 import { baseWishes } from '@/family/catalogue'
@@ -91,14 +92,17 @@ const addByHand = () =>
 // ── Pocket money, chest and wishes
 
 const today = dayOf(new Date())
+const rewards = computed(() => family.value.rewards.filter(({ active }) => active))
 function editable(pocket: Pocket) {
-  const { nextPay, goal, wishes, ...rest } = structuredClone(toRaw(pocket))
+  const { nextPay, goal, wishes, shownRewards = [], ...rest } = structuredClone(toRaw(pocket))
   return {
     ...rest,
     /** 0 for Monday. */
     weekday: nextPay ? (new Date(`${nextPay}T12:00:00`).getDay() + 6) % 7 : 5,
     goal: goal ?? { name: '', price: 0 },
     wishes: toFill(wishes),
+    // One of them may have left the catalogue
+    shownRewards: shownRewards.filter((id) => rewards.value.some((reward) => reward.id === id)),
   }
 }
 const pocketOf = (childId: string) => family.value.pockets[childId] ?? newPocket(today)
@@ -240,6 +244,10 @@ const cost = computed(() => {
           de {{ inEuros(cost.most) }}</template
         >. Une vraie banque donne beaucoup moins, et compte à l'année : dis-le aux enfants.
       </small>
+
+      <h2>Ses récompenses</h2>
+      <p>Celles dessinées à côté de la fiole de {{ family.currency }}.</p>
+      <RewardPicker v-model="form.shownRewards" :rewards="rewards" />
 
       <h2>Ses envies</h2>
       <p>Elles sont dessinées à côté de la fiole de pièces.</p>

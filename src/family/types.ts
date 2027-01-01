@@ -120,6 +120,8 @@ export interface Pocket {
   /** What the chest is for. */
   goal: Wish | null
   wishes: Wish[]
+  /** The rewards an adult chose to draw next to the marbles. None, or empty: the app picks three. */
+  shownRewards?: string[]
 }
 
 /** A week that does not count for a child: shared custody, holidays, illness. */

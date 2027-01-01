@@ -9,6 +9,8 @@ import type {
   Request,
   Reward,
 } from './types'
+import { threeOf } from '@/flask/fill'
+
 import { weekOf } from './week'
 
 // The rules of the game. Each function that changes something takes a family and gives the next one.
@@ -159,6 +161,14 @@ export function report(book: Book, said: Omit<Report, 'status'>): Book {
 /** An adult says that a chore is done. */
 export const tick = (book: Book, said: Omit<Report, 'status'>, by: string): Book =>
   accept(report(book, said), said.id, by, new Date(`${said.day}T12:00:00`), said.day)
+
+/** The rewards drawn next to the marbles of a child: those an adult chose, or three picked by their price. */
+export function shownRewards({ rewards, pockets }: Family, childId: string): Reward[] {
+  const active = rewards.filter((reward) => reward.active)
+  const ids = pockets[childId]?.shownRewards ?? []
+  const chosen = active.filter(({ id }) => ids.includes(id))
+  return chosen.length > 0 ? chosen : threeOf(active)
+}
 
 /** Why a child cannot have a reward now, if so. */
 export function obstacle(
