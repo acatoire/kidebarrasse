@@ -97,11 +97,31 @@ const REWARDS: Reward[] = [
   reward('sunday', "Choisir l'activité du dimanche", 20, { limit: { times: 1, per: 'week' } }),
 ]
 
-/** What a child can want to buy with their euros. Prices in cents. */
+const wish = (name: string, euros: number): Wish => ({ name, price: euros * 100 })
+
+/** What a child can want to buy with their euros, the cheapest first. */
 export const baseWishes: Wish[] = [
-  { name: 'Booster de cartes (Pokémon, Magic…)', price: 600 },
-  { name: 'Petit Lego', price: 1500 },
-  { name: 'Grand Lego', price: 3000 },
+  wish('Autocollants', 4),
+  wish('Petite voiture', 4),
+  wish('Booster de cartes (Pokémon, Magic…)', 6),
+  wish('Manga', 7),
+  wish('Livre', 10),
+  wish('Figurine', 10),
+  wish('BD', 12),
+  wish('Puzzle', 12),
+  wish('Crayons et feutres', 12),
+  wish('Petit Lego', 15),
+  wish('Peluche', 15),
+  wish('Ballon', 15),
+  wish('Jeu de société', 25),
+  wish('Maquette', 25),
+  wish('Grand Lego', 30),
+  wish('Casque audio', 30),
+  wish('Montre', 30),
+  wish('Sac à dos', 35),
+  wish('Skateboard', 45),
+  wish('Jeu vidéo', 50),
+  wish('Trottinette', 60),
 ]
 
 /** What a new family starts with; the rest is one tap away. */

@@ -161,19 +161,24 @@ it('lets a child say twice in a day what is done twice a day, and take one back'
   expect(button(table).text()).toContain('Encore ?')
 })
 
-it('fills an empty wish with a ready-made one', async () => {
+it('fills an empty wish from the catalogue', async () => {
   const { show } = await start()
   const { screen, button, tap } = await show(import('../BankView.vue'))
-  const names = () =>
-    screen.findAll<HTMLInputElement>('fieldset input[maxlength]').map((one) => one.element.value)
-  expect(names()).toEqual(['Une BD', 'Casque', 'Maquette'])
+  const wishes = () =>
+    screen
+      .findAll('[aria-label^="Envie "]')
+      .map((one) => one.findAll('input').map((input) => input.element.value))
+  expect(wishes()).toEqual([
+    ['Une BD', '12'],
+    ['Casque', '30'],
+    ['Maquette', '45'],
+  ])
   expect(button('Petit Lego').attributes('disabled')).toBeDefined()
-  const [, second] = screen.findAll('fieldset')
-  for (const input of second!.findAll('input')) await input.setValue('')
+  await screen.get('[aria-label="Vider : Casque"]').trigger('click')
   await tap('Petit Lego')
-  expect(names()).toEqual(['Une BD', 'Petit Lego', 'Maquette'])
-  expect(second!.findAll('input').map((one) => one.element.value)).toEqual(['Petit Lego', '15'])
-  expect(screen.get('[aria-label="Des idées"]').text()).not.toContain('Petit Lego')
+  expect(wishes()[1]).toEqual(['Petit Lego', '15'])
+  // Taken: it is no longer among the ideas
+  expect(screen.get('.ideas').text()).not.toContain('Petit Lego')
 })
 
 it('keeps a lent phone to the screens of the children, until its code', async () => {

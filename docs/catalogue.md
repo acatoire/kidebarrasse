@@ -103,6 +103,24 @@ them in the bank, for one child, and they are drawn next to the flask of coins.
 
 | Wish | In the app | Price |
 |---|---|---|
+| Stickers | Autocollants | 4 € |
+| A small car | Petite voiture | 4 € |
 | A booster of cards, of any game | Booster de cartes (Pokémon, Magic…) | 6 € |
+| A manga | Manga | 7 € |
+| A book | Livre | 10 € |
+| A figure | Figurine | 10 € |
+| A comic book | BD | 12 € |
+| A jigsaw puzzle | Puzzle | 12 € |
+| Pencils and felt pens | Crayons et feutres | 12 € |
 | A small LEGO set | Petit Lego | 15 € |
+| A cuddly toy | Peluche | 15 € |
+| A ball | Ballon | 15 € |
+| A board game | Jeu de société | 25 € |
+| A model kit | Maquette | 25 € |
 | A bigger LEGO set | Grand Lego | 30 € |
+| Headphones | Casque audio | 30 € |
+| A watch | Montre | 30 € |
+| A backpack | Sac à dos | 35 € |
+| A skateboard | Skateboard | 45 € |
+| A video game | Jeu vidéo | 50 € |
+| A scooter | Trottinette | 60 € |
