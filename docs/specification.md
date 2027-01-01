@@ -229,7 +229,7 @@ Next to them: the goals of the week, what is waiting for an answer, the savings 
 
 ## 9. Look
 
-The sea. GoBilles are glass marbles floating in the water, euros are pirate coins, and chests hold the savings and the
+The sea. GoBilles are glass marbles with the head of a small fish, euros are pirate coins, and chests hold the savings and the
 bank. Everything a child touches is large, and each action shows something: a marble falls in the water, a chest opens.
 
 **(proposal)** Animations stay short, and stop when the device asks for less motion. Texts stay readable on the water,
