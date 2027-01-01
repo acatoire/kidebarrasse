@@ -59,7 +59,8 @@ async function join(browser: Browser, name: string, link: string) {
 
 async function tick(page: Page, child: string, chore: string) {
   await page.getByRole('button', { name: child, exact: true }).click()
-  await page.getByRole('button', { name: chore, exact: true }).click()
+  // Its button also says what it is worth
+  await page.getByRole('button', { name: new RegExp(`^${chore} `) }).click()
   await expect(page.getByText(`${chore} : noté pour ${child}.`)).toBeVisible()
 }
 
@@ -176,7 +177,7 @@ test('a tablet without an account shows the family, reports and asks', async ({ 
   await expect(flask(tablet, 'Lou', 'goBilles')).toHaveText('2')
 
   // By hand, three quick taps count three times
-  const plus = alix.getByRole('button', { name: '+1' })
+  const plus = alix.getByRole('button', { name: '+1', exact: true })
   await plus.click()
   await plus.click()
   await plus.click()

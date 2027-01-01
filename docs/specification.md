@@ -56,7 +56,8 @@ screen: if it takes longer, the app will not last a month.
 3. An extra is credited at once. A daily chore moves the goal forward, and the bonus is credited as soon as a step is
    reached.
 
-An adult who ticks a chore directly has nothing to confirm. They can also add one goBille or take one away by hand.
+An adult who ticks a chore directly has nothing to confirm. Each button says what the chore is worth: its price,
+or how far the goal is from its next bonus. They can also add one goBille or take one away by hand.
 
 **When it goes wrong**, an adult takes goBilles away: 1, 3 or 5, for something silly, a tantrum or a bad mark. Never more
 than the child has free: what is set aside for a reward stays. The reason is written in the history of the bank.

@@ -347,6 +347,28 @@ it('gives a swear flask to someone new, once an adult confirms', async () => {
   expect(shared.get('.pot strong').text()).toContain('88')
 })
 
+it('says on each button what the chore is worth', async () => {
+  const { show } = await start()
+  const { screen, tap } = await show(import('../ParentView.vue'))
+  const worth = () =>
+    Object.fromEntries(
+      screen.findAll('.chores button').map((one) => {
+        const value = one.get('small').text()
+        return [one.text().slice(0, -value.length).trim(), value]
+      }),
+    )
+  expect(worth()).toMatchObject({
+    // The small bonus is there already: the full one adds the rest
+    'Mettre ou débarrasser la table': '4 sur 5 → +2',
+    'Faire son lit': '3 sur 5 → +1',
+    'Laver la voiture': '+4',
+  })
+  await tap('Mettre ou débarrasser la table')
+  expect(worth()['Mettre ou débarrasser la table']).toBe('objectif atteint')
+  await tap('Noé')
+  expect(worth()).toMatchObject({ 'Faire son lit': '1 sur 3 → +1' })
+})
+
 it('adds or takes one goBille by hand, as fast as one taps', async () => {
   const { show } = await start()
   const { goBilles } = await dashboard(show)

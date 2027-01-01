@@ -6,7 +6,7 @@ import ChildTabs from '@/components/ChildTabs.vue'
 import CodePad from '@/components/CodePad.vue'
 import SeaHeader from '@/components/SeaHeader.vue'
 import { isNewGuest, SWEAR, swearerName } from '@/family/pot'
-import { available, timesDone } from '@/family/rules'
+import { available, isPaused, timesDone } from '@/family/rules'
 import type { Chore, Report } from '@/family/types'
 import { dayOf, weekOf } from '@/family/week'
 import router from '@/router'
@@ -91,6 +91,18 @@ const chores = computed(() => {
     )
     .sort((a, b) => weight(a) - weight(b))
 })
+
+/** What a chore is worth: its price, or how far the goal is from its next bonus, and what that adds. */
+function worth(chore: Chore): string {
+  if (chore.kind === 'extra') return `+${chore.price}`
+  const week = weekOf(dayOf(new Date()))
+  if (isPaused(family.value, chosen.value, week)) return 'en pause'
+  const done = timesDone(family.value, chosen.value, chore.id, week)
+  const next = chore.steps.find(({ times }) => times > done)
+  if (!next) return 'objectif atteint'
+  const before = chore.steps.filter(({ times }) => times <= done).at(-1)?.bonus ?? 0
+  return `${done} sur ${next.times} → +${next.bonus - before}`
+}
 
 const message = ref('')
 /** Answers need the network: nothing changes on screen when they fail. */
@@ -197,7 +209,7 @@ function lendWith(code: string) {
       </div>
       <div class="chores">
         <button v-for="chore in chores" :key="chore.id" type="button" @click="tick(chore)">
-          {{ chore.name }}
+          {{ chore.name }} <small>{{ worth(chore) }}</small>
         </button>
       </div>
       <h3>Ça s'est mal passé ?</h3>
@@ -322,6 +334,12 @@ li .button {
   border-radius: 1.1rem;
   background: var(--sky);
   line-height: 1.2;
+}
+
+.chores small {
+  margin-top: 0.1rem;
+  font-size: 0.85rem;
+  font-weight: 700;
 }
 
 h3 {
