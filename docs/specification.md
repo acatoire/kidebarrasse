@@ -281,6 +281,8 @@ in daylight and in the evening.
 - **Each adult turns them on for each of their devices**, in the settings or from the offer on their page, which a "no"
   takes away for good.
 - Touching it opens the page where one answers. Opening that page takes it away.
+- **Once refused, the app may not ask again**: only the settings of the browser or of the phone can change it. A page
+  (`/notifications`, open to anyone) says how, starting with the device it is read on.
 - The end of a timer is not told yet: nobody writes anything at that moment.
 - On an iPhone, notifications work only once the app is on the home screen.
 

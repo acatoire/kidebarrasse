@@ -1,4 +1,6 @@
-import { ref } from 'vue'
+import { onScopeDispose, ref } from 'vue'
+
+import { useSeen } from '@/now'
 
 /** Without the address of its Worker, this version of the app has no notifications. */
 export const hasPush = Boolean(import.meta.env.VITE_PUSH_URL)
@@ -21,6 +23,22 @@ const registration = async () => navigator.serviceWorker?.getRegistration()
 /** Looks at what this device allows, and whether it is turned on. */
 export async function readPushState(): Promise<void> {
   pushState.value = await currentState()
+}
+
+/** Keeps it up to date while a page shows it: one may change it in the settings, then come back. */
+export function usePushState(): void {
+  useSeen(() => void readPushState())
+  let status: PermissionStatus | undefined
+  navigator.permissions?.query({ name: 'notifications' }).then(
+    (found) => {
+      status = found
+      status.onchange = () => void readPushState()
+    },
+    () => {},
+  )
+  onScopeDispose(() => {
+    if (status) status.onchange = null
+  })
 }
 
 async function currentState(): Promise<State> {

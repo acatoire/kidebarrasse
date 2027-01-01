@@ -10,6 +10,7 @@ import { baseChores, baseRewards } from '@/family/catalogue'
 import { SWEAR } from '@/family/pot'
 import type { DailyChore } from '@/family/types'
 import FlaskView from '@/flask/FlaskView.vue'
+import { hasPush } from '@/notifications/push'
 import router from '@/router'
 import { hasAccounts, nextPage, session } from '@/session'
 
@@ -202,6 +203,14 @@ const leave = () =>
         <p>
           Mettez la semaine en pause dans les réglages&nbsp;: les objectifs ne comptent pas, et
           l'enfant ne perd rien.
+        </p>
+      </details>
+      <details v-if="hasPush">
+        <summary>Peut-on être prévenu&nbsp;?</summary>
+        <p>
+          Oui, chaque parent sur son téléphone, quand un enfant a fini une tâche ou demande quelque
+          chose. Ça s'active sur la page Parent.
+          <RouterLink :to="{ name: 'notification-help' }">Comment faire</RouterLink>
         </p>
       </details>
       <details>
