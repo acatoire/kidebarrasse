@@ -15,7 +15,8 @@ const family = await useFamily()
 const KINDS: Record<Kind, { title: string; about: string; add: string }> = {
   daily: {
     title: 'Au quotidien',
-    about: "Attendu tous les jours : seul l'objectif de la semaine rapporte un bonus.",
+    about:
+      "Attendu tous les jours : seul l'objectif de la semaine rapporte un bonus. Le grand remplace le petit.",
     add: 'Inventer une tâche du quotidien',
   },
   extra: {
@@ -42,6 +43,7 @@ const sections = computed(() =>
     }
   }),
 )
+const tooHigh = computed(() => crowded(family.value))
 
 function describe(item: Item): string {
   if (item.kind === 'daily') {
@@ -90,13 +92,6 @@ const isNew = computed(() => !items.value.some(({ id }) => id === editing.value?
   <main class="page">
     <p v-if="message" class="message" role="alert">{{ message }}</p>
     <RouterLink class="button" :to="{ name: 'prices' }">Comparer tous les prix</RouterLink>
-    <section v-if="crowded(family).length" class="panel warning" aria-label="Attention">
-      <p v-for="{ chore, needed } in crowded(family)" :key="chore.id">
-        <strong>{{ chore.name }}</strong> : il faudrait {{ needed }} occasions pour que chacun
-        atteigne son objectif, et la semaine n'en a que {{ chore.occasions }}. Baisse l'objectif, ou
-        confie la tâche à moins d'enfants.
-      </p>
-    </section>
     <section v-for="{ kind, title, about, add, on, off } in sections" :key="kind" class="panel">
       <h2>{{ title }}</h2>
       <p>{{ about }}</p>
@@ -152,6 +147,21 @@ const isNew = computed(() => !items.value.some(({ id }) => id === editing.value?
             <AppIcon name="add" />
           </button>
         </div>
+      </details>
+    </section>
+    <section v-if="tooHigh.length" class="panel warning" aria-label="Attention">
+      <details>
+        <summary>
+          {{
+            tooHigh.length === 1 ? '1 objectif trop haut' : `${tooHigh.length} objectifs trop hauts`
+          }}
+          pour la semaine
+        </summary>
+        <p v-for="{ chore, needed } in tooHigh" :key="chore.id">
+          <strong>{{ chore.name }}</strong> : il faudrait {{ needed }} occasions pour que chacun
+          atteigne son objectif, et la semaine n'en a que {{ chore.occasions }}.
+        </p>
+        <p>Baisse l'objectif, ou confie la tâche à moins d'enfants.</p>
       </details>
     </section>
   </main>

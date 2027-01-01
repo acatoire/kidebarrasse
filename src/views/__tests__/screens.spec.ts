@@ -88,9 +88,9 @@ it('ticks a chore in two taps, and the fifth time gives the full bonus', async (
   const { goBilles } = await dashboard(show)
   const { screen, tap } = await show(import('../ParentView.vue'))
   await tap('Sacha')
-  await tap('Mettre la table')
+  await tap('Mettre ou débarrasser la table')
   expect(goBilles('Sacha')).toBe(40)
-  expect(screen.get('[aria-live]').text()).toBe('Mettre la table : noté pour Sacha.')
+  expect(screen.get('[aria-live]').text()).toBe('Mettre ou débarrasser la table : noté pour Sacha.')
 })
 
 it('offers only the chores of the child', async () => {
@@ -125,17 +125,17 @@ it('lets a child report, ask, and change their mind', async () => {
   const { goBilles } = await dashboard(show)
   session.unlock({ id: 'sacha', firstName: 'Sacha', animal: 'octopus', code: '' }, '')
   const { screen, button, tap } = await show(import('../ChildView.vue'), { childId: 'sacha' })
-  await tap('Mettre la table')
-  expect(button('Mettre la table').attributes('aria-pressed')).toBe('true')
+  await tap('Mettre ou débarrasser la table')
+  expect(button('Mettre ou débarrasser la table').attributes('aria-pressed')).toBe('true')
   await screen.get('[aria-label="Demander : 1 h de console"]').trigger('click')
   await flushPromises()
   expect(goBilles('Sacha')).toBe(24)
   // 40 goBilles, and 24 are left
   expect(screen.text()).toContain('encore 16 à gagner')
   await screen.get('[aria-label="Annuler : 1 h de console"]').trigger('click')
-  await tap('Mettre la table')
+  await tap('Mettre ou débarrasser la table')
   expect(goBilles('Sacha')).toBe(34)
-  expect(button('Mettre la table').attributes('aria-pressed')).toBe('false')
+  expect(button('Mettre ou débarrasser la table').attributes('aria-pressed')).toBe('false')
 })
 
 it('keeps a lent phone to the screens of the children, until its code', async () => {
@@ -213,6 +213,15 @@ it('adds a line of the base catalogue, and takes one out', async () => {
   expect(child.text()).not.toContain('Soirée pyjama')
 })
 
+it('keeps the goals that are too high folded, at the bottom of the catalogue', async () => {
+  const { show } = await start()
+  const { screen } = await show(import('../CatalogueView.vue'))
+  const last = screen.findAll('section').at(-1)!
+  expect(last.get('details').attributes('open')).toBeUndefined()
+  expect(last.get('summary').text()).toBe('1 objectif trop haut pour la semaine')
+  expect(last.text()).toContain('Mettre ou débarrasser la table : il faudrait 15 occasions')
+})
+
 it('compares the prices, changes one and adds an idea', async () => {
   const { show } = await start()
   const { screen, tap } = await show(import('../PricesView.vue'))
@@ -246,8 +255,8 @@ it('compares and changes both bonuses of a goal, the full one always above', asy
     line(name)
       .findAll('small, strong')
       .map((one) => one.text())
-  expect(numbers('Mettre la table')).toEqual(['', '4', '', '10'])
-  await line('Mettre la table').trigger('click')
+  expect(numbers('Mettre ou débarrasser la table')).toEqual(['', '4', '', '10'])
+  await line('Mettre ou débarrasser la table').trigger('click')
   expect(numbers('Vider le lave-vaisselle')).toEqual(['=', '4', '−2', '8'])
 
   const small = screen.get<HTMLInputElement>('[aria-label="Petit bonus"]')
@@ -259,8 +268,8 @@ it('compares and changes both bonuses of a goal, the full one always above', asy
   expect(full.element.value).toBe('4')
   await full.setValue('12')
   await tap('Enregistrer')
-  expect(line('Mettre la table').attributes('aria-label')).toBe(
-    'Mettre la table : petit bonus 3, grand bonus 12',
+  expect(line('Mettre ou débarrasser la table').attributes('aria-label')).toBe(
+    'Mettre ou débarrasser la table : petit bonus 3, grand bonus 12',
   )
   const { screen: catalogue } = await show(import('../CatalogueView.vue'))
   expect(catalogue.text()).toContain('3 fois : +3, 5 fois : +12')

@@ -67,7 +67,10 @@ function limit(event: Event) {
       <label class="field">
         Occasions dans la semaine, tous ensemble
         <input v-model.number="draft.occasions" type="number" min="1" max="50" />
-        <small>7 pour les dîners. Rien si chacun a la sienne, comme faire son lit.</small>
+        <small
+          >7 pour une fois par jour, 14 pour deux. Rien si chacun a la sienne, comme faire son
+          lit.</small
+        >
       </label>
     </template>
     <label v-else class="field">

@@ -107,7 +107,8 @@ test('the goal of the week counts right when two adults tick at the same time', 
   const billie = await join(browser, 'billie', await inviteLink(alix))
   await go(alix, 'Parent')
 
-  const table = (page: Page) => page.getByRole('button', { name: 'Mettre la table' }).click()
+  const table = (page: Page) =>
+    page.getByRole('button', { name: 'Mettre ou débarrasser la table' }).click()
   await Promise.all([table(alix), table(billie)])
   await Promise.all([table(alix), table(billie)])
   await table(alix)

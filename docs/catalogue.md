@@ -6,8 +6,8 @@ How the catalogue works is in [the specification](specification.md#6-the-catalog
 ★ marks the starter selection: it is switched on for a new family, the rest is one tap away.
 
 **The scale**: 10 goBilles are worth about one hour of console. With the starter selection, a child who helps regularly
-earns about 30 a week: 25 from the three full bonuses, and one extra at 5. Two weeks earn 60, which is a sleepover (40)
-and 2 hours of console (20). A family that switches on many more daily chores should raise its prices, or lower its
+earns about 20 a week: 15 from the two full bonuses, and one extra at 5. Two weeks earn 40, which is a sleepover, or 4
+hours of console. A family that switches on many more daily chores should raise its prices, or lower its
 bonuses.
 
 ## Daily chores
@@ -16,8 +16,7 @@ They earn nothing one by one. The small bonus comes at the first step of the wee
 
 | | Chore | In the app | Steps (times a week) | Small bonus | Full bonus |
 |---|---|---|---|---|---|
-| ★ | Setting the table | Mettre la table | 3, then 5 | 4 | 10 |
-| ★ | Clearing the table | Débarrasser la table | 3, then 5 | 4 | 10 |
+| ★ | Setting or clearing the table | Mettre ou débarrasser la table | 3, then 5 | 4 | 10 |
 | ★ | Making the bed | Faire son lit | 3, then 5 | 2 | 5 |
 | | Tidying the bedroom | Ranger sa chambre | 1, then 2 | 3 | 6 |
 | | Putting dirty clothes in the basket | Mettre son linge au sale | 3, then 5 | 1 | 3 |
@@ -31,6 +30,9 @@ They earn nothing one by one. The small bonus comes at the first step of the wee
 | | Emptying the dishwasher | Vider le lave-vaisselle | 2, then 3 | 4 | 8 |
 | | Cooking with a parent | Cuisiner avec un parent | 1, then 2 | 4 | 10 |
 | | Cooking alone | Cuisiner seul | 1, then 2 | 6 | 15 |
+
+Setting and clearing the table are one chore, done twice at each dinner: 14 occasions a week to share, one per child each
+time.
 
 Emptying the dishwasher and cooking are also in the extras: a family picks one or the other, or the same work would earn
 twice.

@@ -32,8 +32,7 @@ const reward = (
 ): Reward => ({ id, name, active: true, price, minutes: null, limit: null, ...more })
 
 const DAILY: DailyChore[] = [
-  daily('set-table', 'Mettre la table', [3, 4], [5, 10], 7),
-  daily('clear-table', 'Débarrasser la table', [3, 4], [5, 10], 7),
+  daily('table', 'Mettre ou débarrasser la table', [3, 4], [5, 10], 14),
   daily('bed', 'Faire son lit', [3, 2], [5, 5], null),
   daily('bedroom', 'Ranger sa chambre', [1, 3], [2, 6], null),
   daily('basket', 'Mettre son linge au sale', [3, 1], [5, 3], null),
@@ -100,8 +99,7 @@ const REWARDS: Reward[] = [
 
 /** What a new family starts with; the rest is one tap away. */
 const STARTER = new Set([
-  'set-table',
-  'clear-table',
+  'table',
   'bed',
   'dishwasher',
   'dishes',

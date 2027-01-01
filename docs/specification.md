@@ -42,9 +42,9 @@ screen: if it takes longer, the app will not last a month.
 
 - **Two steps in a goal**: a small bonus at the first (3 times), the full bonus at the second (5 times). The full bonus
   replaces the small one. With all or nothing, a child who can no longer succeed on Thursday stops.
-- **Goals must fit in the week.** Two children who must each set the table 5 times need 10 occasions, and there are 7
-  dinners. Each chore has a number of times it can be done in a week, and the app warns the adult when the goals add up
-  to more.
+- **Goals must fit in the week.** Three children who must each set or clear the table 5 times need 15 occasions, and 7
+  dinners give 14. Each chore has a number of times it can be done in a week, and the app warns the adult when the goals add up
+  to more, at the bottom of the catalogue, folded.
 - **A paused week** for a child (shared custody, holidays, illness): the goals do not count, and nothing is lost. Extras
   still earn **(proposal)**.
 - The week runs from Monday to Sunday **(proposal)**.
