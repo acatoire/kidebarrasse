@@ -33,14 +33,12 @@ const BEFORE: Record<string, [number, number, number]> = {
 
 /** What was already done this week: child, chore, how many times. */
 const DONE = [
-  ['sacha', 'set-table', 4],
-  ['sacha', 'clear-table', 2],
+  ['sacha', 'table', 4],
   ['sacha', 'bed', 3],
-  ['lou', 'set-table', 1],
-  ['lou', 'clear-table', 3],
+  ['lou', 'table', 3],
   ['lou', 'bed', 5],
   ['noe', 'plants', 2],
-  ['noe', 'clear-table', 3],
+  ['noe', 'table', 3],
   ['noe', 'bed', 1],
 ] as const
 
@@ -92,8 +90,8 @@ function pocketsOf(today: string): Record<string, Pocket> {
 
 function createBook(today: string, newId: () => string): Book {
   const all = ['sacha', 'lou', 'noe']
-  const who: Record<string, string[]> = { 'set-table': ['sacha', 'lou'], plants: ['noe'] }
-  const offered = ['set-table', 'clear-table', 'plants', 'bed', 'dishwasher', 'vacuum', 'car']
+  const who: Record<string, string[]> = { plants: ['noe'] }
+  const offered = ['table', 'plants', 'bed', 'dishwasher', 'vacuum', 'car']
   let book: Book = {
     name: 'Famille inventée',
     currency: 'goBilles',
@@ -144,7 +142,7 @@ function createBook(today: string, newId: () => string): Book {
   }
   book = propose(book, newProposal(newId(), 'lou', 'Mes rollers trop petits', today))
   book = report(book, { id: newId(), childId: 'sacha', choreId: 'vacuum', day: today })
-  book = report(book, { id: newId(), childId: 'lou', choreId: 'set-table', day: today })
+  book = report(book, { id: newId(), childId: 'lou', choreId: 'table', day: today })
   return {
     ...book,
     requests: [newRequest(book, newId(), 'noe', 'dinner', today)],
