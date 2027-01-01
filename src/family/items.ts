@@ -7,24 +7,25 @@ export type Kind = Item['kind']
 
 const asItem = (it: Chore | Reward): Item => ('kind' in it ? it : { ...it, kind: 'reward' })
 
-/** What an item earns or costs. For a goal, what the whole week earns. */
-export const priceOf = (item: Item): number =>
-  item.kind === 'daily' ? (item.steps.at(-1)?.bonus ?? 0) : item.price
+/** What an item earns or costs. A goal has one price for each of its steps, the full bonus last. */
+export const pricesOf = (item: Item): number[] =>
+  item.kind === 'daily' ? item.steps.map(({ bonus }) => bonus) : [item.price]
 
-export const HIGHEST_PRICE = 1000
-/** A goal is always worth more than the step before it. */
-export const lowestPrice = (item: Item): number =>
-  item.kind === 'daily' ? (item.steps.at(-2)?.bonus ?? 0) + 1 : 1
-
-export const withPrice = (item: Item, price: number): Item =>
+export const withPrices = (item: Item, prices: number[]): Item =>
   item.kind === 'daily'
-    ? {
-        ...item,
-        steps: item.steps.map((step, i, all) =>
-          i === all.length - 1 ? { ...step, bonus: price } : step,
-        ),
-      }
-    : { ...item, price }
+    ? { ...item, steps: item.steps.map((step, i) => ({ ...step, bonus: prices[i] ?? step.bonus })) }
+    : { ...item, price: prices[0] ?? item.price }
+
+const HIGHEST_PRICE = 1000
+/** A step is always worth more than the one before it, and less than the one after. */
+export const boundsOf = (prices: number[], i: number) => ({
+  min: (prices[i - 1] ?? 0) + 1,
+  max: (prices[i + 1] ?? HIGHEST_PRICE + 1) - 1,
+})
+
+/** The cheapest first: by the full bonus, then by the small one. */
+export const byPrices = (a: number[], b: number[]): number =>
+  (a.at(-1) ?? 0) - (b.at(-1) ?? 0) || (a[0] ?? 0) - (b[0] ?? 0)
 
 /** All that a family can pick from, the cheapest first. What it does not use is not active. */
 export function itemsOf({ chores, rewards, children }: Family): Item[] {
@@ -33,7 +34,7 @@ export function itemsOf({ chores, rewards, children }: Family): Item[] {
   const ideas = [...baseChores(children.map(({ id }) => id)), ...baseRewards()]
     .map((it) => ({ ...asItem(it), active: false }))
     .filter(({ id }) => !known.has(id))
-  return [...mine, ...ideas].sort((a, b) => priceOf(a) - priceOf(b))
+  return [...mine, ...ideas].sort((a, b) => byPrices(pricesOf(a), pricesOf(b)))
 }
 
 export function saveItem(store: FamilyStore, item: Item): Promise<void> {
