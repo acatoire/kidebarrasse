@@ -222,6 +222,9 @@ For each child, two flasks side by side:
 
 Next to them: the goals of the week, what is waiting for an answer, the savings chest, and the timer when one is running.
 
+Under the date, seven bubbles show how far the week is, since the goals start again on Monday. Wednesday, Saturday and
+Sunday are special to a child: they have a starfish, a boat and the sun instead of a letter.
+
 **(proposal)**
 
 - The scale of a flask follows the biggest thing the child is aiming for, so that the level always moves in a way they can

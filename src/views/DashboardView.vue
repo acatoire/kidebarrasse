@@ -7,6 +7,7 @@ import ChildBand from '@/components/ChildBand.vue'
 import CodePad from '@/components/CodePad.vue'
 import SeaHeader from '@/components/SeaHeader.vue'
 import SwearButton from '@/components/SwearButton.vue'
+import WeekDots from '@/components/WeekDots.vue'
 import { potOf } from '@/family/pot'
 import type { Child } from '@/family/types'
 import { dayOf } from '@/family/week'
@@ -52,7 +53,10 @@ function open(child: Child) {
     <SeaHeader>
       <div class="title">
         <h1>{{ family.name }}</h1>
-        <p class="day">{{ longDay(dayOf(now)) }}</p>
+        <div class="day">
+          <p>{{ longDay(dayOf(now)) }}</p>
+          <WeekDots :day="dayOf(now)" />
+        </div>
         <p v-if="waiting" class="waiting">
           <b>{{ waiting }}</b> {{ waiting > 1 ? 'attendent' : 'attend' }} un parent
         </p>
@@ -110,6 +114,8 @@ function open(child: Child) {
 }
 
 .day {
+  display: grid;
+  gap: 0.25rem;
   font-size: 1.25rem;
 }
 

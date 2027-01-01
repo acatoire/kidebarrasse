@@ -9,7 +9,7 @@ import WishFields from '@/components/WishFields.vue'
 import { baseWishes } from '@/family/catalogue'
 import { balanceOf } from '@/family/rules'
 import type { Amounts, Line, Pocket } from '@/family/types'
-import { dayOf } from '@/family/week'
+import { dayOf, weekdayOf } from '@/family/week'
 import { firstPay, newPocket } from '@/money/dues'
 import { filled, toFill } from '@/money/wishes'
 import { useFamily, useStore } from '@/session'
@@ -98,7 +98,7 @@ function editable(pocket: Pocket) {
   return {
     ...rest,
     /** 0 for Monday. */
-    weekday: nextPay ? (new Date(`${nextPay}T12:00:00`).getDay() + 6) % 7 : 5,
+    weekday: nextPay ? weekdayOf(nextPay) : 5,
     goal: goal ?? { name: '', price: 0 },
     wishes: toFill(wishes),
     // One of them may have left the catalogue
