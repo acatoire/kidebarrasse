@@ -83,7 +83,13 @@ function pocketsOf(today: string): Record<string, Pocket> {
       toChest: euros(20),
       rate: 0.5,
       goal: wish('Ordinateur', 1000),
-      wishes: [wish('Un livre', 15), wish('Sac à dos', 35), wish('Montre', 50)],
+      wishes: [
+        wish('Figurine', 10),
+        wish('Un livre', 15),
+        wish('Sac à dos', 35),
+        wish('Skateboard', 45),
+        wish('Montre', 50),
+      ],
     },
   }
 }

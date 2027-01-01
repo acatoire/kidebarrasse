@@ -437,10 +437,12 @@ service cloud.firestore {
             && isCents(data.cap)
             && isDay(data.nextInterest)
             && (data.goal == null || isWish(data.goal))
-            && data.wishes is list && data.wishes.size() <= 3
+            && data.wishes is list && data.wishes.size() <= 5
             && (data.wishes.size() < 1 || isWish(data.wishes[0]))
             && (data.wishes.size() < 2 || isWish(data.wishes[1]))
-            && (data.wishes.size() < 3 || isWish(data.wishes[2]));
+            && (data.wishes.size() < 3 || isWish(data.wishes[2]))
+            && (data.wishes.size() < 4 || isWish(data.wishes[3]))
+            && (data.wishes.size() < 5 || isWish(data.wishes[4]));
         }
 
         allow read: if isMember(familyId);

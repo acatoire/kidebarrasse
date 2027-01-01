@@ -10,7 +10,7 @@ const { family, child } = defineProps<{ family: Family; child: Child }>()
 
 const rewards = computed(() => threeOf(family.rewards.filter(({ active }) => active)))
 const wishes = computed(() =>
-  threeOf(family.pockets[child.id]?.wishes ?? []).map(({ name, price }) => ({
+  (family.pockets[child.id]?.wishes ?? []).map(({ name, price }) => ({
     name,
     price: Math.round(price / 100),
   })),

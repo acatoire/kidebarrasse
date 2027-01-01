@@ -161,7 +161,7 @@ it('lets a child say twice in a day what is done twice a day, and take one back'
   expect(button(table).text()).toContain('Encore ?')
 })
 
-it('fills an empty wish from the catalogue', async () => {
+it('takes up to five wishes, from the catalogue too', async () => {
   const { show } = await start()
   const { screen, button, tap } = await show(import('../BankView.vue'))
   const wishes = () =>
@@ -172,13 +172,26 @@ it('fills an empty wish from the catalogue', async () => {
     ['Une BD', '12'],
     ['Casque', '30'],
     ['Maquette', '45'],
+    // One empty line at a time
+    ['', ''],
   ])
+  await tap('Manga')
+  await tap('Trottinette')
+  expect(wishes()).toHaveLength(5)
   expect(button('Petit Lego').attributes('disabled')).toBeDefined()
   await screen.get('[aria-label="Vider : Casque"]').trigger('click')
   await tap('Petit Lego')
   expect(wishes()[1]).toEqual(['Petit Lego', '15'])
   // Taken: it is no longer among the ideas
   expect(screen.get('.ideas').text()).not.toContain('Petit Lego')
+  await screen.findAll('form')[1]!.trigger('submit')
+  await flushPromises()
+  // All are drawn next to the flask
+  const { screen: shared } = await dashboard(show)
+  const text = shared.get('section[aria-label="Sacha"]').text()
+  for (const name of ['Une BD', 'Petit Lego', 'Maquette', 'Manga', 'Trottinette']) {
+    expect(text).toContain(name)
+  }
 })
 
 it('keeps a lent phone to the screens of the children, until its code', async () => {

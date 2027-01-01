@@ -129,7 +129,7 @@ the child.
   cash each month writes it down, and the balance goes back to zero.
 - **Savings**: the child chooses something to save for, with its price, and puts part of the balance aside in a chest. An
   adult opens the chest when the goal is reached, or before if the child changes their mind **(proposal)**.
-- **Up to three wishes** per child are drawn next to the flask of coins, with their price in euros. The adult types them,
+- **Up to five wishes** per child are drawn next to the flask of coins, with their price in euros. The adult types them,
   or takes a ready-made one from [the base catalogue](catalogue.md#wishes).
 - The balance never goes below zero **(proposal)**.
 
@@ -141,7 +141,7 @@ A pot apart, for all the children together: what the family sells second-hand go
 - **A child proposes** something to sell, on any screen, without a code. An adult says how much it brought once it is sold,
   or that it is kept.
 - **An adult can note a sale directly**, and what the family spent.
-- The pot has its own flask, with coins that stack up, and up to three common wishes drawn next to it. The shared screen
+- The pot has its own flask, with coins that stack up, and up to five common wishes drawn next to it. The shared screen
   shows what it holds and what is missing for the next wish.
 - It belongs to nobody in particular: it is not split between the children, and it earns no interest. The list says who had
   the idea.
