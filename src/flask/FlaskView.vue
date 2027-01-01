@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-import { CAPACITY, coins, marbles, spread, unitValue, type Content } from './fill'
+import { FULL, lookOf, pileOf, spread, valueOf, type Content } from './fill'
 
 const props = defineProps<{
   content: Content
@@ -12,31 +12,26 @@ const props = defineProps<{
   marks: { name: string; price: number }[]
 }>()
 
-// In pixels, as drawn below
-const SIZE = {
-  marbles: { row: 15.6, column: 18, full: (CAPACITY.marbles * 15.6 * 2) / 7 },
-  coins: { row: 5.4, column: 24, full: (CAPACITY.coins * 5.4) / 3 },
-} as const
-const LABEL = { height: 34, gap: 37, top: 207 }
-
-const value = computed(() =>
-  unitValue(props.content, Math.max(props.amount, ...props.marks.map(({ price }) => price))),
-)
+/** What a full flask is worth: the biggest thing next to it, or what is there already. */
+const goal = computed(() => {
+  const biggest = Math.max(...props.marks.map(({ price }) => price), 0)
+  return Math.max(props.amount, biggest || 50)
+})
+const value = computed(() => valueOf(props.content, goal.value))
+const pile = computed(() => pileOf(props.content, goal.value / value.value))
 
 const pieces = computed(() => {
-  const { row, column } = SIZE[props.content]
   // 0.3 / 0.1 is a little less than 3
   const count = Math.max(0, Math.floor(props.amount / value.value + 1e-9))
-  return (props.content === 'marbles' ? marbles : coins)(count).map((piece) => ({
-    look: piece.look,
-    left: `${piece.x * column}px`,
-    bottom: `${piece.row * row}px`,
-  }))
+  return Array.from({ length: count }, (_, i) => {
+    const { left, bottom } = pile.value.place(i)
+    return { look: lookOf(props.content, i), left: `${left}px`, bottom: `${bottom}px` }
+  })
 })
 
+const LABEL = { height: 34, gap: 37, top: 207 }
 const labels = computed(() => {
-  const most = CAPACITY[props.content] * value.value
-  const heights = props.marks.map(({ price }) => 6 + (price / most) * SIZE[props.content].full)
+  const heights = props.marks.map(({ price }) => 6 + (price / goal.value) * FULL)
   const placed = spread(heights, LABEL.gap, LABEL.top)
   return props.marks.map((mark, i) => ({
     ...mark,
@@ -59,7 +54,7 @@ const labels = computed(() => {
     <div class="glass" aria-hidden="true">
       <div class="cork"></div>
       <div class="neck"></div>
-      <div class="body">
+      <div class="body" :style="{ '--width': `${pile.width}px`, '--row': `${pile.row}px` }">
         <span
           v-for="({ look, left, bottom }, i) in pieces"
           :key="i"
@@ -159,8 +154,8 @@ small {
 }
 
 .marbles {
-  width: 18px;
-  height: 18px;
+  width: var(--width);
+  height: var(--width);
   border-radius: 50%;
   background: var(--glass);
   box-shadow:
@@ -204,9 +199,9 @@ small {
 
 /* Seen from the edge. Nobody stacks coins perfectly: each look is a little to one side */
 .coins {
-  width: 22px;
-  height: 5.4px;
-  margin-left: 1px;
+  width: calc(var(--width) * 0.9);
+  height: var(--row);
+  margin-left: calc(var(--width) * 0.05);
   border: solid #dda02a;
   border-width: 0 2px;
   border-bottom: 1px solid #a85f00;
@@ -216,7 +211,7 @@ small {
 
 .coins.look-1,
 .coins.look-4 {
-  margin-left: 2px;
+  margin-left: calc(var(--width) * 0.1);
 }
 
 .coins.look-2 {

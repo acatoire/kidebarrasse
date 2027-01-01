@@ -1,43 +1,52 @@
 import { expect, it } from 'vitest'
 
-import { coins, marbles, spread, threeOf, unitValue } from '../fill'
+import { FULL, pileOf, spread, threeOf, valueOf } from '../fill'
 
 it.each([
-  ['marbles', 34, 1],
+  // One marble is one goBille, one coin is one euro, as long as they can be told apart
   ['marbles', 40, 1],
-  ['marbles', 41, 2],
-  ['coins', 10, 0.1],
-  ['coins', 20, 0.2],
-  ['coins', 45, 0.5],
-  ['coins', 90, 1],
-  ['coins', 140, 2],
+  ['marbles', 80, 1],
+  ['marbles', 120, 2],
+  ['coins', 2, 0.1],
+  ['coins', 4, 0.2],
+  ['coins', 6, 0.5],
+  ['coins', 12, 1],
+  ['coins', 50, 1],
+  ['coins', 100, 1],
+  ['coins', 200, 2],
   ['coins', 500, 5],
   ['coins', 501, 10],
-] as const)('makes one of the %s worth, up to %i, %i', (content, largest, value) => {
-  expect(unitValue(content, largest)).toBe(value)
+] as const)('makes one of the %s, up to %i, worth %d', (content, goal, value) => {
+  expect(valueOf(content, goal)).toBe(value)
 })
 
-it('lays marbles in rows of four and three', () => {
-  expect(marbles(9).map(({ x, row }) => [x, row])).toEqual([
-    [0, 0],
-    [1, 0],
-    [2, 0],
-    [3, 0],
-    [0.5, 1],
-    [1.5, 1],
-    [2.5, 1],
-    [0, 2],
-    [1, 2],
-  ])
-})
+it.each(['marbles', 'coins'] as const)(
+  'fills the flask with %s, whatever their number',
+  (content) => {
+    for (let count = 1; count <= 100; count++) {
+      const { width, row, place } = pileOf(content, count)
+      const all = Array.from({ length: count }, (_, i) => place(i))
+      // Inside the glass, side to side
+      expect(Math.min(...all.map(({ left }) => left))).toBeGreaterThanOrEqual(0)
+      expect(Math.max(...all.map(({ left }) => left)) + width).toBeLessThanOrEqual(72.01)
+      // The last row is the one at the top, give or take what a row of marbles holds
+      const top = Math.max(...all.map(({ bottom }) => bottom)) + row
+      expect(top).toBeGreaterThan(FULL * 0.85)
+      expect(top).toBeLessThan(FULL + row)
+    }
+  },
+)
 
-it('stacks coins in three', () => {
-  expect(coins(4).map(({ x, row }) => [x, row])).toEqual([
-    [0, 0],
-    [1, 0],
-    [2, 0],
-    [0, 1],
-  ])
+it('never lays a marble on another', () => {
+  for (const count of [5, 21, 45, 80, 112]) {
+    const { width, place } = pileOf('marbles', count)
+    const all = Array.from({ length: count }, (_, i) => place(i))
+    for (const [i, a] of all.entries()) {
+      for (const b of all.slice(i + 1)) {
+        expect(Math.hypot(a.left - b.left, a.bottom - b.bottom)).toBeGreaterThan(width * 0.98)
+      }
+    }
+  }
 })
 
 it('marks the cheapest, the dearest and the one in between', () => {

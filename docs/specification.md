@@ -227,8 +227,10 @@ Sunday are special to a child: they have a starfish, a boat and the sun instead 
 
 **(proposal)**
 
-- The scale of a flask follows the biggest thing the child is aiming for, so that the level always moves in a way they can
-  see. A coin is worth 1, 2 or 5 €, and the value is written next to the flask.
+- **A flask is full at the biggest thing drawn next to it**, or at what the child has when that is more. A child counts
+  the pieces, so one marble is one goBille and one coin is one euro, and their size follows: few coins are large ones in
+  one stack, many are small ones in three. Only beyond 112 goBilles or 100 € is a piece worth 2, 5 or 10, and under 12 €,
+  a coin is worth cents. The value is written next to the flask.
 - The number is always written next to the flask, and each mark has a picture: a child who cannot read yet understands it.
 
 ### The others
