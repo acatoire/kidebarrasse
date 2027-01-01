@@ -27,6 +27,8 @@ import {
   extraLine,
   goalId,
   goalLine,
+  undoExtraLine,
+  undoGoalLine,
   isPossible,
   newRequest,
   NOTHING,
@@ -129,13 +131,44 @@ export function createFamilyStore(familyId: string, as: 'adult' | 'device'): Fam
         line = extraLine(id, childId, chore, act())
       } else if (chore.childIds.includes(childId) && !paused) {
         const done = goal.done + 1
-        line = goalLine(childId, chore, week, { done, credited: goal.credited }, act())
+        line = goalLine(id, childId, chore, week, { done, credited: goal.credited }, act())
         const credited = goal.credited + (line?.goBilles ?? 0)
         transaction.set(goalRef, { childId, done, credited })
       }
       if (line) add(line)
       if (said) transaction.set(reportRef, { ...said, status: 'confirmed' })
       else transaction.update(reportRef, { status: 'confirmed' })
+    })
+
+  /** Takes back a chore that an adult confirmed by mistake, with what it earned. */
+  const undo = (id: string) =>
+    transact(async (transaction) => {
+      const reportRef = at('reports', id)
+      const said = (await transaction.get(reportRef)).data()
+      if (said?.status !== 'confirmed') return
+      const { childId, choreId, day } = said
+      const week = weekOf(day)
+      const goalRef = at('goals', goalId(childId, choreId, week))
+      const stored = (await transaction.get(at('chores', choreId))).data()
+      const earned = (await transaction.get(at('lines', `report:${id}`))).data()
+      const goal = (await transaction.get(goalRef)).data()
+      const paused = (await transaction.get(at('pauses', `${childId}:${week}`))).exists()
+      const { add } = await ledger(transaction, childId)
+
+      const chore = stored && ({ ...stored, id: choreId } as Chore)
+      if (chore?.kind === 'extra' && earned) {
+        add(undoExtraLine({ ...earned, id: `report:${id}` }, id, act()))
+      } else if (chore?.kind === 'daily' && goal && goal.done > 0 && !paused) {
+        const left = { done: goal.done - 1, credited: goal.credited }
+        const line = undoGoalLine(id, childId, chore, week, left, act())
+        if (line) add(line)
+        transaction.set(goalRef, {
+          childId,
+          done: left.done,
+          credited: goal.credited + (line?.goBilles ?? 0),
+        })
+      }
+      transaction.update(reportRef, { status: 'refused' })
     })
 
   const grant = (id: string) =>
@@ -317,7 +350,12 @@ export function createFamilyStore(familyId: string, as: 'adult' | 'device'): Fam
     spend: (name, amount) =>
       settle({ ...newProposal(newId(), null, name, today()), kind: 'spending', amount }),
 
-    tick: (childId, choreId) => confirm(newId(), { childId, choreId, day: today() }),
+    async tick(childId, choreId) {
+      const id = newId()
+      await confirm(id, { childId, choreId, day: today() })
+      return id
+    },
+    undo,
     async accept(ids) {
       // One after the other: two chores of the same goal must count one after the other
       for (const id of ids) {

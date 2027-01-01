@@ -12,6 +12,7 @@ import {
   refuse,
   report,
   tick,
+  undo,
   type Book,
 } from '@/family/rules'
 import type { Amounts, Family, FamilyStore, Pocket } from '@/family/types'
@@ -209,8 +210,12 @@ export function createDemoFamily(now = () => new Date()): FamilyStore {
         const item = newProposal(newId(), null, name, today())
         return settle(current, { ...item, kind: 'spending', amount }, { by, day: today() })
       }),
-    tick: (childId, choreId) =>
-      change((current) => tick(current, { id: newId(), childId, choreId, day: today() }, by)),
+    tick: async (childId, choreId) => {
+      const id = newId()
+      await change((current) => tick(current, { id, childId, choreId, day: today() }, by))
+      return id
+    },
+    undo: (reportId) => change((current) => undo(current, reportId, { by, day: today() })),
     accept: (ids) =>
       change((current) =>
         ids.reduce((next, id) => {

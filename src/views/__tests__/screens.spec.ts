@@ -91,7 +91,34 @@ it('ticks a chore in two taps, and the fifth time gives the full bonus', async (
   await tap('Sacha')
   await tap('Mettre ou débarrasser la table')
   expect(goBilles('Sacha')).toBe(36)
-  expect(screen.get('[aria-live]').text()).toBe('Mettre ou débarrasser la table : noté pour Sacha.')
+  expect(screen.get('.said span').text()).toBe('Mettre ou débarrasser la table : noté pour Sacha.')
+})
+
+it('undoes a chore noted by mistake, with what it earned', async () => {
+  const { show } = await start()
+  const { goBilles } = await dashboard(show)
+  const { screen, tap } = await show(import('../ParentView.vue'))
+  const worth = () => screen.get('.chores button small').text()
+  expect(worth()).toBe('4 sur 5 → +2')
+  await tap('Mettre ou débarrasser la table')
+  expect(goBilles('Sacha')).toBe(36)
+  await tap('Annuler')
+  expect(goBilles('Sacha')).toBe(34)
+  expect(worth()).toBe('4 sur 5 → +2')
+  expect(screen.get('.said').text()).toBe('Mettre ou débarrasser la table : annulé pour Sacha.')
+  // Done again, for good
+  await tap('Mettre ou débarrasser la table')
+  expect(goBilles('Sacha')).toBe(36)
+
+  // Later in the day, from the list
+  await tap('Laver la voiture')
+  await tap('Faire son lit')
+  expect(goBilles('Sacha')).toBe(40)
+  expect(screen.get('summary').text()).toBe("Noté aujourd'hui pour Sacha : 3")
+  await screen.get('[aria-label="Annuler : Laver la voiture"]').trigger('click')
+  await flushPromises()
+  expect(goBilles('Sacha')).toBe(36)
+  expect(screen.get('summary').text()).toBe("Noté aujourd'hui pour Sacha : 2")
 })
 
 it('offers only the chores of the child', async () => {
@@ -396,7 +423,7 @@ it('takes goBilles away when it goes wrong, never more than what is free', async
   const { show } = await start()
   const { goBilles } = await dashboard(show)
   const { screen, button, tap } = await show(import('../ParentView.vue'))
-  const said = () => screen.get('section[aria-labelledby="tick"] [aria-live]').text()
+  const said = () => screen.get('.said').text()
   expect(screen.find('.amounts').exists()).toBe(false)
   await tap('Crise')
   await tap('−3')
@@ -413,7 +440,7 @@ it('takes goBilles away when it goes wrong, never more than what is free', async
   await tap('Mauvaise note')
   expect(button('−5').attributes('disabled')).toBeDefined()
   expect(button('−3').attributes('disabled')).toBeUndefined()
-  expect(said()).toBe("Lou n'a que 3 goBilles de libre.")
+  expect(screen.text()).toContain("Lou n'a que 3 goBilles de libre.")
 
   const { screen: bank, tap: choose } = await show(import('../BankView.vue'))
   await choose('Lou')
@@ -551,6 +578,23 @@ it('balances what a month of goals earns', async () => {
   // An idea shows what it would add
   await screen.get('li [aria-label^="Ranger sa chambre"]').trigger('click')
   expect(month()[2]).toBe('Noé60 → 688 de trop')
+})
+
+it('starts the simulator from the chest of the child, like their page', async () => {
+  const { session, show } = await start()
+  session.unlock({ id: 'lou', firstName: 'Lou', animal: 'whale', code: '' }, '')
+  const { screen: page } = await show(import('../ChildView.vue'), { childId: 'lou' })
+  expect(page.get('.chest').text()).toContain('21 mois')
+  const { screen, tap } = await show(import('../SimulatorView.vue'), { childId: 'lou' })
+  const words = () => screen.text().replace(/\s+/g, ' ')
+  expect(words()).toContain("Je l'ai dans 21 mois.")
+  expect(words()).toContain('en plus de mes 320 €')
+  // One borrows what is missing only
+  expect(words()).toContain("J'emprunte 180 €")
+  await screen.findAll('input[type="range"]')[1]!.setValue('500')
+  expect(words()).toContain("Je l'ai déjà !")
+  await tap('Mon coffre')
+  expect(words()).toContain("Je l'ai dans 21 mois.")
 })
 
 it('says so when a loan never ends', async () => {

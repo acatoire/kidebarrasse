@@ -265,10 +265,13 @@ service cloud.firestore {
           && isDay(request.resource.data.day)
           && (request.resource.data.status == 'waiting'
             || (request.resource.data.status == 'confirmed' && isAdult(familyId)));
-        allow update: if resource.data.status == 'waiting'
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
-          && ((request.resource.data.status == 'confirmed' && isAdult(familyId))
-            || (request.resource.data.status == 'refused' && isMember(familyId)));
+        allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && ((resource.data.status == 'waiting'
+              && ((request.resource.data.status == 'confirmed' && isAdult(familyId))
+                || (request.resource.data.status == 'refused' && isMember(familyId))))
+            // It was noted by mistake
+            || (resource.data.status == 'confirmed'
+              && request.resource.data.status == 'refused' && isAdult(familyId)));
         allow delete: if mayErase(resource.data.childId);
       }
 
@@ -318,8 +321,11 @@ service cloud.firestore {
         allow create: if isAdult(familyId) && isGoal(request.resource.data) && request.resource.data.done == 1;
         allow update: if isAdult(familyId) && isGoal(request.resource.data)
           && request.resource.data.childId == resource.data.childId
-          && request.resource.data.done == resource.data.done + 1
-          && request.resource.data.credited >= resource.data.credited;
+          && ((request.resource.data.done == resource.data.done + 1
+              && request.resource.data.credited >= resource.data.credited)
+            // One of them was a mistake
+            || (request.resource.data.done == resource.data.done - 1 && request.resource.data.done >= 0
+              && request.resource.data.credited <= resource.data.credited));
         allow delete: if mayErase(resource.data.childId);
       }
 

@@ -176,6 +176,23 @@ test('a tablet without an account shows the family, reports and asks', async ({ 
     .click()
   await expect(flask(tablet, 'Lou', 'goBilles')).toHaveText('2')
 
+  // A mistake is taken back, in the goal and in the flask
+  await tick(alix, 'Lou', 'Laver la voiture')
+  await expect(flask(tablet, 'Lou', 'goBilles')).toHaveText('6')
+  await alix.getByRole('button', { name: 'Annuler', exact: true }).click()
+  await expect(flask(tablet, 'Lou', 'goBilles')).toHaveText('2')
+  const table = alix.getByRole('button', { name: /^Mettre ou débarrasser la table/ })
+  await table.click()
+  await expect(table).toContainText('3 sur 5')
+  await expect(flask(tablet, 'Lou', 'goBilles')).toHaveText('3')
+  await alix.getByRole('button', { name: 'Annuler', exact: true }).click()
+  await expect(table).toContainText('2 sur 3')
+  await expect(flask(tablet, 'Lou', 'goBilles')).toHaveText('2')
+  await table.click()
+  await expect(flask(tablet, 'Lou', 'goBilles')).toHaveText('3')
+  await alix.getByRole('button', { name: '−1', exact: true }).click()
+  await expect(flask(tablet, 'Lou', 'goBilles')).toHaveText('2')
+
   // By hand, three quick taps count three times
   const plus = alix.getByRole('button', { name: '+1', exact: true })
   await plus.click()
