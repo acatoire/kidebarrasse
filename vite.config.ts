@@ -10,7 +10,11 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       // The fonts too: the app opens without a network
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] },
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        importScripts: ['/push.js'],
+        globIgnores: ['push.js'],
+      },
       manifest: {
         name: 'Kidébarrasse',
         short_name: 'Kidébarrasse',

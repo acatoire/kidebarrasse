@@ -5,16 +5,22 @@ import { RouterLink } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
 import ChildTabs from '@/components/ChildTabs.vue'
 import CodePad from '@/components/CodePad.vue'
+import NotificationSettings from '@/components/NotificationSettings.vue'
 import SeaHeader from '@/components/SeaHeader.vue'
 import { isNewGuest, SWEAR, swearerName } from '@/family/pot'
 import { available, isPaused, timesDone } from '@/family/rules'
 import type { Chore, Report } from '@/family/types'
 import { dayOf, weekOf } from '@/family/week'
+import { clearNotifications } from '@/notifications/push'
+import { useSeen } from '@/now'
 import router from '@/router'
-import { lend, useFamily, useStore } from '@/session'
+import { lend, session, useFamily, useStore } from '@/session'
 import { inEuros, rank } from '@/words'
 
 const store = useStore()
+const isReal = session.value?.demo === false
+// What they announced is on this page
+useSeen(() => void clearNotifications(session.value?.family.id ?? ''))
 const family = await useFamily()
 
 const nameOf = (childId: string) =>
@@ -228,6 +234,7 @@ function lendWith(code: string) {
     <RouterLink v-if="toSell" class="button dark" :to="{ name: 'pot' }">
       {{ toSell === 1 ? '1 objet proposé' : `${toSell} objets proposés` }} à la vente
     </RouterLink>
+    <NotificationSettings v-if="isReal" offer />
     <section aria-labelledby="tick">
       <h2 id="tick">Je coche moi-même</h2>
       <ChildTabs v-model="chosen" :children="family.children" />

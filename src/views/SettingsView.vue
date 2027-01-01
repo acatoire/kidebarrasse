@@ -4,9 +4,11 @@ import { RouterLink } from 'vue-router'
 
 import ChildrenFields from '@/components/ChildrenFields.vue'
 import InviteAdult from '@/components/InviteAdult.vue'
+import NotificationSettings from '@/components/NotificationSettings.vue'
 import SeaHeader from '@/components/SeaHeader.vue'
 import { isPaused } from '@/family/rules'
 import { addDays, dayOf, weekOf } from '@/family/week'
+import { hasPush } from '@/notifications/push'
 import {
   adult,
   deleteAccount,
@@ -142,6 +144,8 @@ function erased() {
     </section>
 
     <template v-if="isReal">
+      <NotificationSettings v-if="hasPush" />
+
       <section class="panel">
         <h2>Les adultes</h2>
         <p>Tous ont les mêmes droits.</p>

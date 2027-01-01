@@ -38,6 +38,7 @@ import {
 import type { Chore, Day, Family, FamilyStore, Line, PotItem, Stop } from '@/family/types'
 import { addDays, addMonths, dayOf, weekOf } from '@/family/week'
 import { newPocket, nextDue } from '@/money/dues'
+import { tellAdults } from '@/notifications/push'
 
 import {
   EMPTY_TOTAL,
@@ -324,11 +325,14 @@ export function createFamilyStore(familyId: string, as: 'adult' | 'device'): Fam
     },
 
     async report(childId, choreId) {
-      await setDoc(at('reports', newId()), { childId, choreId, day: today(), status: 'waiting' })
+      const id = newId()
+      await setDoc(at('reports', id), { childId, choreId, day: today(), status: 'waiting' })
+      void tellAdults(familyId, 'reports', id)
     },
     async ask(childId, rewardId) {
       const { id, ...request } = newRequest(known(), newId(), childId, rewardId, today())
       await setDoc(at('requests', id), { ...request, endsAt: null })
+      void tellAdults(familyId, 'requests', id)
     },
     async refuse(id) {
       const part = isReport(id) ? 'reports' : swearOf(known(), id) ? 'pot' : 'requests'
@@ -337,6 +341,7 @@ export function createFamilyStore(familyId: string, as: 'adult' | 'device'): Fam
     async propose(childId, name) {
       const { id, ...item } = newProposal(newId(), childId, name, today())
       await setDoc(at('pot', id), item)
+      void tellAdults(familyId, 'pot', id)
     },
     async keep(id) {
       await updateDoc(at('pot', id), { status: 'refused' })
@@ -344,6 +349,7 @@ export function createFamilyStore(familyId: string, as: 'adult' | 'device'): Fam
     async hearSwear(who, childId) {
       const { id, ...item } = newSwear(newId(), childId, who, today())
       await setDoc(at('pot', id), item)
+      void tellAdults(familyId, 'pot', id)
     },
     sell: ({ id = newId(), name, childId }, amount) =>
       settle({ ...newProposal(id, childId, name, today()), amount }),

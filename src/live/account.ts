@@ -27,6 +27,7 @@ import { starterChores, starterRewards } from '@/family/catalogue'
 import type { Child, Device, Stop } from '@/family/types'
 import { dayOf } from '@/family/week'
 import { newPocket } from '@/money/dues'
+import { turnOff } from '@/notifications/push'
 
 import {
   deviceLinkDocument,
@@ -197,7 +198,11 @@ function user(): User {
 /** A device that leaves is forgotten: it would never come back with the same identity. */
 export async function signOut(): Promise<void> {
   const { currentUser } = auth
-  if (!currentUser?.isAnonymous) return firebaseSignOut(auth)
+  if (!currentUser?.isAnonymous) {
+    // The next person on this device must not get the news of this family
+    await turnOff().catch(() => {})
+    return firebaseSignOut(auth)
+  }
   const familyId = (await getDoc(deviceLinkDocument(currentUser.uid))).data()?.familyId
   if (familyId) await unlinkDevice(familyId, currentUser.uid)
   await deleteUser(currentUser)
@@ -212,6 +217,7 @@ export async function deleteAccount(): Promise<void> {
   } else {
     await reauthenticateWithPopup(me, new GoogleAuthProvider())
   }
+  await turnOff({ everywhere: true })
   const familyIds = (await getDoc(userDocument(me.uid))).data()?.familyIds ?? []
   for (const id of familyIds) if (await nameOf(id)) await leave(id, me.uid)
   await deleteDoc(userDocument(me.uid))

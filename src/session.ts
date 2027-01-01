@@ -249,7 +249,8 @@ export const deleteAccount = (): Promise<void> =>
     await until(isGone)
   })
 
-const isIn = (familyId: string) => adult.value?.families.some(({ id }) => id === familyId) ?? false
+export const isIn = (familyId: string): boolean =>
+  adult.value?.families.some(({ id }) => id === familyId) ?? false
 
 export async function createFamily(name: string, firstName: string, children: Child[]) {
   const id = await (await account()).createFamily(name, firstName, children)

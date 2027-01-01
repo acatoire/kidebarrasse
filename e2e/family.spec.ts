@@ -1,5 +1,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 
+import { bePhone, startWorker } from './worker'
+
 // Real accounts, against the Firebase emulators and the real firestore.rules
 
 /** Each person has their own browser, like their own phone. */
@@ -64,6 +66,15 @@ async function tick(page: Page, child: string, chore: string) {
   await expect(page.getByText(`${chore} : noté pour ${child}.`)).toBeVisible()
 }
 
+/** An adult shows their family on a device without an account. */
+async function linkTablet(tablet: Page, adult: Page) {
+  await tablet.goto('/appareil')
+  await tablet.getByRole('button', { name: 'Préparer cet appareil' }).click()
+  await adult.goto(await tablet.getByLabel('Ou ouvre cette adresse').inputValue())
+  await adult.getByRole('button', { name: 'Relier' }).click()
+  await expect(adult.getByText('Tablette, tous les enfants')).toBeVisible()
+}
+
 const flask = (page: Page, child: string, which: 'goBilles' | 'euros') =>
   page
     .getByRole('region', { name: child })
@@ -98,6 +109,13 @@ test('two adults share a family, and one of them has a second one', async ({ bro
   await expect(flask(billie, 'Noé', 'goBilles')).toHaveText('0')
   await billie.getByRole('combobox', { name: 'Famille' }).selectOption('La tribu')
   await expect(flask(billie, 'Sacha', 'goBilles')).toHaveText('4')
+
+  // A notification opens the family it is about, not the last one
+  await billie.getByRole('combobox', { name: 'Famille' }).selectOption('Chez Papi')
+  await expect(flask(billie, 'Noé', 'goBilles')).toHaveText('0')
+  await billie.goto(`/parent?famille=${link.split('/').at(-2)}`)
+  await expect(billie).toHaveURL(/\/parent$/)
+  await expect(billie.getByRole('button', { name: 'Sacha', exact: true })).toBeVisible()
   await expect(alix.getByText('Chez Papi')).toHaveCount(0)
 })
 
@@ -119,17 +137,56 @@ test('the goal of the week counts right when two adults tick at the same time', 
   await expect(flask(alix, 'Sacha', 'goBilles')).toHaveText('3')
 })
 
+test('the phone of an adult is told what a child does on the tablet', async ({
+  browser,
+  baseURL,
+}) => {
+  const worker = await startWorker(baseURL!)
+  const alix = await person(browser)
+  const tablet = await person(browser)
+  await Promise.all([bePhone(alix), worker.serve(alix), worker.serve(tablet)])
+  await alix.goto('/')
+  await signIn(alix, 'alix')
+  await createFamily(alix, 'La maison', ['Lou'])
+  await alix.getByRole('button', { name: 'Activer sur cet appareil' }).click()
+  await expect(alix.getByRole('region', { name: 'Notifications' })).toHaveCount(0)
+  expect(worker.known()).toBe(1)
+  await linkTablet(tablet, alix)
+
+  await tablet.getByRole('button', { name: 'Ouvrir la page de Lou' }).click()
+  await tablet.getByRole('button', { name: 'Vider le lave-vaisselle' }).click()
+  await expect.poll(worker.sent).toBe(1)
+  await go(alix, 'Parent')
+  await tick(alix, 'Lou', 'Laver la voiture')
+  await tablet.getByRole('button', { name: 'Demander : Choisir le film' }).click()
+  await expect.poll(worker.sent).toBe(2)
+  await tablet.getByRole('link', { name: "J'ai fini, on referme" }).click()
+  await tablet.getByRole('button', { name: 'Un gros mot !' }).click()
+  await tablet.getByRole('dialog').getByRole('button', { name: 'alix' }).click()
+  await expect.poll(worker.sent).toBe(3)
+
+  // Not for what alix does on this very phone
+  await go(alix, 'Cagnotte')
+  const asked = alix.waitForResponse('**/waiting')
+  await alix.getByLabel("Qu'est-ce qu'on pourrait vendre ?").fill('Trottinette')
+  await alix.getByRole('button', { name: 'Proposer' }).click()
+  expect(await (await asked).json()).toEqual({ sent: 0 })
+
+  // Whoever signs in next on this phone hears nothing of this family
+  await go(alix, 'Réglages')
+  await expect(alix.getByText('Cet appareil te prévient')).toBeVisible()
+  await alix.getByRole('button', { name: 'Se déconnecter' }).click()
+  await expect(alix.getByRole('button', { name: 'Se connecter avec Google' })).toBeVisible()
+  expect(worker.known()).toBe(0)
+  worker.stop()
+})
+
 test('a tablet without an account shows the family, reports and asks', async ({ browser }) => {
   const alix = await parent(browser, 'alix', 'La maison', ['Sacha', 'Lou'])
   await tick(alix, 'Lou', 'Laver la voiture')
 
   const tablet = await person(browser)
-  await tablet.goto('/appareil')
-  await tablet.getByRole('button', { name: 'Préparer cet appareil' }).click()
-  const link = await tablet.getByLabel('Ou ouvre cette adresse').inputValue()
-  await alix.goto(link)
-  await alix.getByRole('button', { name: 'Relier' }).click()
-  await expect(alix.getByText('Tablette, tous les enfants')).toBeVisible()
+  await linkTablet(tablet, alix)
 
   // The tablet goes on by itself. Lou says something is done, and asks for a film
   await expect(flask(tablet, 'Lou', 'goBilles')).toHaveText('4')
@@ -309,7 +366,7 @@ test('anyone can try a made-up family, and nothing is kept nor sent', async ({ p
   await expect(page.getByRole('heading', { name: '3 réponses à donner' })).toBeVisible()
 })
 
-test('a family and an account can be erased', async ({ browser }) => {
+test('a family and an account can be erased', async ({ browser, baseURL }) => {
   const alix = await parent(browser, 'alix', 'Pour finir', ['Sacha', 'Lou'])
   await tick(alix, 'Sacha', 'Laver la voiture')
   const billie = await join(browser, 'billie', await inviteLink(alix))
@@ -333,12 +390,19 @@ test('a family and an account can be erased', async ({ browser }) => {
   await billie.reload()
   await expect(billie.getByRole('heading', { name: 'Nouvelle famille' })).toBeVisible()
 
-  // The account, with the family where nobody else is
+  // The account, with the family where nobody else is and the phone that gets the notifications
   await createFamily(alix, 'Toute seule', ['Noé'])
-  await go(alix, 'Réglages')
+  const worker = await startWorker(baseURL!)
+  await Promise.all([bePhone(alix), worker.serve(alix)])
+  await alix.goto('/reglages')
+  await alix.getByRole('button', { name: 'Activer sur cet appareil' }).click()
+  await expect(alix.getByText('Cet appareil te prévient')).toBeVisible()
+  expect(worker.known()).toBe(1)
   alix.once('dialog', (dialog) => dialog.accept())
   await alix.getByRole('button', { name: 'Supprimer mon compte' }).click()
   await expect(alix.getByRole('button', { name: 'Se connecter avec Google' })).toBeVisible()
+  expect(worker.known()).toBe(0)
+  worker.stop()
   await alix.reload()
   await expect(alix.getByRole('button', { name: 'Se connecter avec Google' })).toBeVisible()
 })

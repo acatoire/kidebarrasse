@@ -18,7 +18,7 @@ RewriteRule ^ /index.html [L]
 
 <IfModule mod_headers.c>
   # These keep their name from one version to the next: ask the server each time
-  <FilesMatch "^(index\.html|sw\.js|registerSW\.js|manifest\.webmanifest)$">
+  <FilesMatch "^(index\.html|sw\.js|push\.js|registerSW\.js|manifest\.webmanifest)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
 
