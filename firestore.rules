@@ -152,7 +152,8 @@ service cloud.firestore {
             && !existsAfter(invitePath());
         }
 
-        allow read: if isAdult(familyId);
+        // The children choose among them who swore
+        allow read: if isMember(familyId);
         allow create: if isMe(uid)
           && request.resource.data.keys().hasOnly(['firstName', 'invite'])
           && isText(request.resource.data.firstName, 30)
@@ -363,13 +364,16 @@ service cloud.firestore {
         allow delete: if mayErase(childId);
       }
 
-      // ── Pot: { kind, name, childId, amount, status, day }. What the family sold second-hand, for all the children, and
-      // what it spent. Anyone in the family proposes something to sell; an adult says for how much, with its movement.
+      // ── Pot: { kind, name, adultId, childId, amount, status, day }. What the family sold second-hand, for all the
+      // children, the swear words of its adults, and what it spent. Anyone in the family proposes something to sell, or
+      // says which adult swore; an adult says for how much, with its movement.
 
       match /pot/{itemId} {
         function isItem(data) {
-          return data.keys().hasOnly(['kind', 'name', 'childId', 'amount', 'status', 'day'])
-            && data.kind in ['sale', 'spending']
+          return data.keys().hasOnly(['kind', 'name', 'adultId', 'childId', 'amount', 'status', 'day'])
+            && data.kind in ['sale', 'swear', 'spending']
+            && (data.kind == 'swear') == ('adultId' in data)
+            && (data.kind != 'swear' || isText(data.adultId, 128))
             && isText(data.name, 60)
             && (data.childId == null || isText(data.childId, 40))
             && isCents(data.amount)
@@ -381,13 +385,15 @@ service cloud.firestore {
           return data.status == 'done'
             && data.amount > 0
             && line.childId == 'family'
-            && line.euros == (data.kind == 'sale' ? data.amount : -data.amount);
+            && line.euros == (data.kind == 'spending' ? -data.amount : data.amount);
         }
 
         allow read: if isMember(familyId);
         allow create: if isItem(request.resource.data)
           && ((isMember(familyId)
-              && request.resource.data.kind == 'sale'
+              && (request.resource.data.kind == 'sale'
+                || (request.resource.data.kind == 'swear'
+                  && exists(/databases/$(database)/documents/families/$(familyId)/adults/$(request.resource.data.adultId))))
               && request.resource.data.status == 'proposed'
               && request.resource.data.amount == 0)
             || (isAdult(familyId) && isPaid(request.resource.data)));

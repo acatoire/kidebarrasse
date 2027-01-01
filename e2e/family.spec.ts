@@ -149,6 +149,19 @@ test('a tablet without an account shows the family, reports and asks', async ({ 
   await tablet.getByRole('link', { name: "J'ai fini, on referme" }).click()
   await expect(flask(tablet, 'Lou', 'goBilles')).toHaveText('3')
 
+  // An adult swore: the tablet knows their names, and the pot waits for a yes
+  await tablet.getByRole('button', { name: 'Un gros mot !' }).click()
+  await tablet.getByRole('dialog').getByRole('button', { name: 'alix' }).click()
+  await expect(tablet.getByText('Un parent va confirmer')).toBeVisible()
+  await alix.getByRole('button', { name: /^Oui : alix/ }).click()
+  await expect(tablet.getByText('La cagnotte de la famille : 0,50 €')).toBeVisible()
+
+  // Trouble costs goBilles
+  await alix.getByRole('button', { name: 'Lou', exact: true }).click()
+  await alix.getByRole('button', { name: 'Bêtise' }).click()
+  await alix.getByRole('button', { name: '−1' }).click()
+  await expect(flask(tablet, 'Lou', 'goBilles')).toHaveText('2')
+
   // Taken out, it shows nothing more
   await go(alix, 'Réglages')
   await alix.getByRole('button', { name: 'Retirer : Tablette' }).click()

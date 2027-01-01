@@ -7,6 +7,7 @@ import SeaAnimal from '@/components/SeaAnimal.vue'
 import SeaHeader from '@/components/SeaHeader.vue'
 import { MONTH_GOAL } from '@/family/balance'
 import { baseChores, baseRewards } from '@/family/catalogue'
+import { SWEAR } from '@/family/pot'
 import type { DailyChore } from '@/family/types'
 import FlaskView from '@/flask/FlaskView.vue'
 import router from '@/router'
@@ -73,6 +74,7 @@ const leave = () =>
         Tu réussis tous tes objectifs pendant un mois&nbsp;?
         <strong>Ça fait {{ MONTH_GOAL }} goBilles&nbsp;: une soirée pyjama&nbsp;!</strong>
       </p>
+      <p>Une grosse bêtise ou une crise peut t'en faire perdre quelques-unes.</p>
       <p>Tu en veux plus&nbsp;? Lave la voiture&nbsp;: +{{ carPrice }} d'un coup.</p>
     </section>
 
@@ -116,6 +118,10 @@ const leave = () =>
         Un jouet ne te sert plus&nbsp;? Propose de le vendre. L'argent va dans la cagnotte, pour
         faire quelque chose tous ensemble.
       </p>
+      <p>
+        Un parent dit un gros mot&nbsp;? Touche le bouton, et il met {{ SWEAR }} centimes dans la
+        cagnotte&nbsp;!
+      </p>
     </section>
 
     <section class="panel">
@@ -125,6 +131,14 @@ const leave = () =>
         <p>
           Toujours un adulte. Rien n'est gagné ni dépensé sans votre oui. Tous les adultes de la
           famille ont les mêmes droits.
+        </p>
+      </details>
+      <details>
+        <summary>Et quand ça se passe mal&nbsp;?</summary>
+        <p>
+          Sur la page Parent, vous pouvez enlever 1, 3 ou 5 goBilles pour une bêtise, une crise ou
+          une mauvaise note. La fiole ne descend jamais sous zéro. Dites à l'enfant pourquoi&nbsp;:
+          l'appli garde la raison dans l'historique de la Banque, mais ne la lui montre pas.
         </p>
       </details>
       <details>

@@ -39,26 +39,6 @@ function type(digit: number) {
 </template>
 
 <style scoped>
-dialog {
-  width: min(22rem, 100% - 2rem);
-  padding: 1.5rem;
-  border: 0;
-  border-radius: 1.75rem;
-  background: var(--foam);
-  color: inherit;
-  text-align: center;
-}
-
-dialog[open] {
-  display: grid;
-  justify-items: center;
-  gap: 1.1rem;
-}
-
-dialog::backdrop {
-  background: rgb(7 47 69 / 85%);
-}
-
 .dots {
   display: flex;
   gap: 0.75rem;

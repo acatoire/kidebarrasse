@@ -58,6 +58,9 @@ screen: if it takes longer, the app will not last a month.
 
 An adult who ticks a chore directly has nothing to confirm.
 
+**When it goes wrong**, an adult takes goBilles away: 1, 3 or 5, for something silly, a tantrum or a bad mark. Never more
+than the child has free: what is set aside for a reward stays. The reason is written in the history of the bank.
+
 A child can say once a day that a daily chore is done, and twice when the week has two occasions a day, like the table:
 they set it, then clear it. What they said yesterday and nobody answered yet does not keep them from saying it today.
 
@@ -149,6 +152,9 @@ A pot apart, for all the children together: what the family sells second-hand go
 - **A child proposes** something to sell, on any screen, without a code. An adult says how much it brought once it is sold,
   or that it is kept.
 - **An adult can note a sale directly**, and what the family spent.
+- **The swear jar**: on the shared screen and on the page of the pot, a child says which adult swore. Once an adult confirms,
+  like everything children say, 50 cents go into the pot. The page of the pot counts how many times each adult swore this
+  month.
 - The pot has its own flask, with coins that stack up, and up to five common wishes drawn next to it. The shared screen
   shows what it holds and what is missing for the next wish.
 - It belongs to nobody in particular: it is not split between the children, and it earns no interest. The list says who had
