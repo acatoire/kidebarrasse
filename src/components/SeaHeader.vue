@@ -9,7 +9,7 @@
     />
     <path
       class="near"
-      d="M0 36C80 26 150 26 227 36S377 46 453 36 603 26 680 36 830 46 907 36 1057 26 1133 36 1283 46 1360 36V44H0Z"
+      d="M0 36C80 26 150 26 227 36S377 46 453 36 603 26 680 36 830 46 907 36 1057 26 1133 36 1283 46 1360 36V46H0Z"
     />
   </svg>
 </template>
@@ -24,8 +24,9 @@ svg {
   display: block;
   width: 100%;
   height: 2.75rem;
-  /* No hairline between the two on some screens */
+  /* No hairline between the two on some screens: the water goes a little further down than the drawing */
   margin-block: -1px;
+  overflow: visible;
   background: var(--sky);
 }
 
