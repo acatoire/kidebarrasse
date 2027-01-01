@@ -469,7 +469,9 @@ describe('the family pot', () => {
 describe('pocket money', () => {
   it('takes only what makes sense', async () => {
     const at = doc(as('alix'), 'families/one/pockets/sacha')
+    const wishes = (...prices: number[]) => prices.map((price) => ({ name: 'Casque', price }))
     await assertSucceeds(setDoc(at, pocket()))
+    await assertSucceeds(setDoc(at, pocket({ wishes: wishes(1, 2, 3, 4, 5) })))
     for (const more of [
       { amount: -1 },
       { toChest: 2000 },
@@ -477,7 +479,9 @@ describe('pocket money', () => {
       { pace: 'day' },
       { payDay: 40 },
       { goal: { name: 'Vélo', price: 0 } },
-      { wishes: Array.from({ length: 4 }, () => ({ name: 'Casque', price: 1 })) },
+      { wishes: wishes(1, 2, 3, 4, 5, 6) },
+      { wishes: wishes(1, 2, 3, 0) },
+      { wishes: wishes(1, 2, 3, 4, 0) },
     ]) {
       await assertFails(setDoc(at, pocket(more)))
     }

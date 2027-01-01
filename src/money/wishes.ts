@@ -1,7 +1,7 @@
 import type { Wish } from '@/family/types'
 
-/** What can be drawn next to a flask. */
-const MOST = 3
+/** What can be drawn next to a flask. The access rules know this number too. */
+const MOST = 5
 
 /** The wishes to edit, with room for the ones that are missing. */
 export const toFill = (wishes: Wish[]): Wish[] =>

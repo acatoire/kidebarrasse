@@ -18,28 +18,35 @@ const free = computed(() => wishes.value.findIndex(isEmpty))
 </script>
 
 <template>
-  <div
-    v-for="(wish, i) in wishes"
-    :key="i"
-    class="wish"
-    role="group"
-    :aria-label="`Envie ${i + 1}`"
-  >
-    <label class="field">
-      <input v-model="wish.name" aria-label="Quoi" maxlength="40" :placeholder="`Envie ${i + 1}`" />
-    </label>
-    <EuroField v-model="wish.price" label="Prix" bare />
-    <button
-      v-if="!isEmpty(wish)"
-      type="button"
-      class="outline"
-      :aria-label="`Vider : ${wish.name}`"
-      title="Vider"
-      @click="wishes[i] = { name: '', price: 0 }"
+  <!-- The wishes, and one empty line for the next one -->
+  <template v-for="(wish, i) in wishes" :key="i">
+    <div
+      v-if="i === free || !isEmpty(wish)"
+      class="wish"
+      role="group"
+      :aria-label="`Envie ${i + 1}`"
     >
-      <AppIcon name="remove" />
-    </button>
-  </div>
+      <label class="field">
+        <input
+          v-model="wish.name"
+          aria-label="Quoi"
+          maxlength="40"
+          :placeholder="`Envie ${i + 1}`"
+        />
+      </label>
+      <EuroField v-model="wish.price" label="Prix" bare />
+      <button
+        v-if="!isEmpty(wish)"
+        type="button"
+        class="outline"
+        :aria-label="`Vider : ${wish.name}`"
+        title="Vider"
+        @click="wishes[i] = { name: '', price: 0 }"
+      >
+        <AppIcon name="remove" />
+      </button>
+    </div>
+  </template>
   <details v-if="left.length">
     <summary>Piocher dans {{ left.length }} idées</summary>
     <p v-if="free < 0">Vide une ligne pour prendre une de ces idées.</p>
