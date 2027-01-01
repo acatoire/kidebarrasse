@@ -1,8 +1,8 @@
 import { addLine, balanceOf, NOTHING, type Act, type Book } from './rules'
 import type { Family, Line, PotItem } from './types'
 
-// The family pot: what was sold second-hand, for all the children together. It is kept like the money of a child, under
-// an id that no child has.
+// The family pot: what was sold second-hand, and the swear words of the adults, for all the children together. It is kept
+// like the money of a child, under an id that no child has.
 
 export const POT = 'family'
 
@@ -13,13 +13,39 @@ export const newProposal = (
   day: string,
 ): PotItem => ({ id, kind: 'sale', name, childId, amount: 0, status: 'proposed', day })
 
-/** The movement that goes with a sale or a spending. */
+/** What a swear word costs, in cents. */
+export const SWEAR = 50
+
+/** An adult swore, says a child. */
+export const newSwear = (
+  id: string,
+  childId: string | null,
+  adultId: string,
+  day: string,
+): PotItem => ({ ...newProposal(id, childId, 'Gros mot', day), kind: 'swear', adultId })
+
+/** The swear word of this id, if it is one. */
+export const swearOf = ({ pot }: Family, id: string): PotItem | undefined =>
+  pot.find((item) => item.id === id && item.kind === 'swear')
+
+/** How many times each adult swore since a day, the worst first. */
+export const swearsSince = ({ pot, adults }: Family, day: string) =>
+  adults
+    .map(({ id, firstName }) => ({
+      firstName,
+      times: pot.filter((item) => item.adultId === id && item.status === 'done' && item.day >= day)
+        .length,
+    }))
+    .filter(({ times }) => times > 0)
+    .sort((a, b) => b.times - a.times)
+
+/** The movement that goes with a sale, a swear word or a spending. */
 export const potLine = ({ id, kind, name, amount }: PotItem, act: Act): Line => ({
   ...NOTHING,
   ...act,
   id: `pot:${id}`,
   childId: POT,
-  euros: kind === 'sale' ? amount : -amount,
+  euros: kind === 'spending' ? -amount : amount,
   reason: name,
 })
 

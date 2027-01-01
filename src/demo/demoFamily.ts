@@ -1,5 +1,5 @@
 import { baseChores, starterRewards } from '@/family/catalogue'
-import { keep, newProposal, POT, propose, settle } from '@/family/pot'
+import { keep, newProposal, newSwear, POT, propose, settle, SWEAR, swearOf } from '@/family/pot'
 import {
   accept,
   addLine,
@@ -19,6 +19,7 @@ import { addDays, addMonths, dayOf, monthOf, weekOf } from '@/family/week'
 import { newPocket, nextDue } from '@/money/dues'
 
 const PARENT = { id: 'demo-parent', firstName: 'Camille' }
+const OTHER = { id: 'demo-other', firstName: 'Alix' }
 const euros = (amount: number) => amount * 100
 
 /**
@@ -118,7 +119,7 @@ function createBook(today: string, newId: () => string): Book {
     balances: {},
     pockets: pocketsOf(today),
     pot: [],
-    adults: [PARENT],
+    adults: [PARENT, OTHER],
     devices: [],
     lines: [],
   }
@@ -187,10 +188,13 @@ export function createDemoFamily(now = () => new Date()): FamilyStore {
         ...current,
         requests: [...current.requests, newRequest(current, newId(), childId, rewardId, today())],
       })),
-    refuse: (id) => change((current) => refuse(current, id)),
+    refuse: (id) =>
+      change((current) => (swearOf(current, id) ? keep(current, id) : refuse(current, id))),
     propose: (childId, name) =>
       change((current) => propose(current, newProposal(newId(), childId, name, today()))),
     keep: (id) => change((current) => keep(current, id)),
+    hearSwear: (adultId, childId) =>
+      change((current) => propose(current, newSwear(newId(), childId, adultId, today()))),
     sell: ({ id = newId(), name, childId }, amount) =>
       change((current) =>
         settle(
@@ -207,7 +211,14 @@ export function createDemoFamily(now = () => new Date()): FamilyStore {
     tick: (childId, choreId) =>
       change((current) => tick(current, { id: newId(), childId, choreId, day: today() }, by)),
     accept: (ids) =>
-      change((current) => ids.reduce((next, id) => accept(next, id, by, now(), today()), current)),
+      change((current) =>
+        ids.reduce((next, id) => {
+          const swear = swearOf(next, id)
+          return swear
+            ? settle(next, { ...swear, amount: SWEAR }, { by, day: today() })
+            : accept(next, id, by, now(), today())
+        }, current),
+      ),
     move: (childId, amounts: Partial<Amounts>, reason) =>
       change((current) => {
         const line = { ...NOTHING, ...amounts, id: newId(), childId, reason, day: today(), by }

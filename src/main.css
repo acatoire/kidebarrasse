@@ -252,6 +252,27 @@ summary {
   color: #fff;
 }
 
+/* A question over the page */
+dialog {
+  width: min(22rem, 100% - 2rem);
+  padding: 1.5rem;
+  border: 0;
+  border-radius: 1.75rem;
+  background: var(--foam);
+  color: inherit;
+  text-align: center;
+}
+
+dialog[open] {
+  display: grid;
+  justify-items: center;
+  gap: 1.1rem;
+}
+
+dialog::backdrop {
+  background: rgb(7 47 69 / 85%);
+}
+
 /* A box to tick, then its words */
 .choice {
   display: flex;

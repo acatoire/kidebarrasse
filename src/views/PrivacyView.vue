@@ -25,8 +25,8 @@ import { contact } from '@/contact'
         </li>
         <li>
           <strong>Les adultes</strong> : le prénom, et ce que Google donne pour se connecter, c'est
-          à dire l'adresse e-mail, le nom et la photo du compte. Les autres adultes ne voient que le
-          prénom.
+          à dire l'adresse e-mail, le nom et la photo du compte. La famille ne voit que le prénom,
+          et les gros mots déclarés pour la cagnotte.
         </li>
         <li><strong>Les appareils reliés</strong> : un nom et un numéro au hasard.</li>
       </ul>

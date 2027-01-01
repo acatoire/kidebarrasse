@@ -4,10 +4,11 @@ import { computed, reactive, ref } from 'vue'
 import ChildTabs from '@/components/ChildTabs.vue'
 import EuroField from '@/components/EuroField.vue'
 import SeaHeader from '@/components/SeaHeader.vue'
+import SwearButton from '@/components/SwearButton.vue'
 import WishFields from '@/components/WishFields.vue'
-import { POT, potOf } from '@/family/pot'
+import { POT, potOf, SWEAR, swearsSince } from '@/family/pot'
 import type { PotItem } from '@/family/types'
-import { dayOf } from '@/family/week'
+import { dayOf, monthOf } from '@/family/week'
 import FlaskView from '@/flask/FlaskView.vue'
 import { newPocket } from '@/money/dues'
 import { filled, toFill } from '@/money/wishes'
@@ -27,8 +28,21 @@ const marks = computed(() =>
 const nameOf = (childId: string | null) =>
   family.value.children.find(({ id }) => id === childId)?.firstName
 
-const proposed = computed(() => family.value.pot.filter(({ status }) => status === 'proposed'))
+const adultOf = (item: PotItem) =>
+  family.value.adults.find(({ id }) => id === item.adultId)?.firstName ?? 'un adulte parti'
+const swears = computed(() => swearsSince(family.value, monthOf(dayOf(new Date()))))
+
+const proposed = computed(() =>
+  family.value.pot.filter(({ kind, status }) => kind === 'sale' && status === 'proposed'),
+)
 const settled = computed(() => family.value.pot.filter(({ status }) => status === 'done'))
+
+/** The child it comes from, if one is known. */
+function credit({ kind, childId }: PotItem): string {
+  const name = nameOf(childId)
+  if (!name) return ''
+  return kind === 'swear' ? `, entendu par ${name}` : `, une idée de ${name}`
+}
 
 const message = ref('')
 async function tryTo(act: () => Promise<void>, done: string): Promise<boolean> {
@@ -68,7 +82,7 @@ const sold = (item: PotItem) =>
     `Vendu : ${item.name}. C'est dans la cagnotte !`,
   )
 
-const byHand = reactive({ kind: 'sale' as PotItem['kind'], name: '', amount: 0 })
+const byHand = reactive({ kind: 'sale' as 'sale' | 'spending', name: '', amount: 0 })
 async function note() {
   const { kind, amount } = byHand
   const name = byHand.name.trim()
@@ -113,19 +127,28 @@ const saveWishes = () =>
           l'argent va ici : il est à tous les enfants, pour en profiter ensemble.
         </p>
       </section>
+      <section v-if="family.adults.length" class="panel" aria-labelledby="swears">
+        <h2 id="swears">La boîte à gros mots</h2>
+        <p>Un parent dit un gros mot ? Dis-le ! Il met {{ SWEAR }} centimes dans la cagnotte.</p>
+        <p v-if="swears.length">
+          Ce mois-ci :
+          <template v-for="({ firstName, times }, i) in swears" :key="i"
+            >{{ i ? ', ' : '' }}<strong>{{ firstName }}</strong> {{ times }} fois</template
+          >.
+        </p>
+        <SwearButton :adults="family.adults" />
+      </section>
       <section class="panel" aria-labelledby="settled">
-        <h2 id="settled">Vendu et dépensé</h2>
+        <h2 id="settled">Entré et sorti</h2>
         <p v-if="settled.length === 0">Rien pour l'instant.</p>
         <ul v-else>
           <li v-for="item in settled" :key="item.id">
             <span
-              ><strong>{{ item.name }}</strong
-              ><small
-                >{{ longDay(item.day)
-                }}{{ nameOf(item.childId) ? `, une idée de ${nameOf(item.childId)}` : '' }}</small
-              ></span
+              ><strong
+                >{{ item.name }}{{ item.kind === 'swear' ? ` : ${adultOf(item)}` : '' }}</strong
+              ><small>{{ longDay(item.day) }}{{ credit(item) }}</small></span
             >
-            <strong>{{ item.kind === 'sale' ? '+' : '-' }}{{ inEuros(item.amount) }}</strong>
+            <strong>{{ item.kind === 'spending' ? '-' : '+' }}{{ inEuros(item.amount) }}</strong>
           </li>
         </ul>
       </section>

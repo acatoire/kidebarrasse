@@ -131,14 +131,16 @@ export interface Pause {
   week: Day
 }
 
-/** Something sold second-hand for the family pot, or bought with it. */
+/** Something sold second-hand for the family pot, a swear word that an adult pays for, or something bought with the pot. */
 export interface PotItem {
   id: string
-  kind: 'sale' | 'spending'
+  kind: 'sale' | 'swear' | 'spending'
   name: string
+  /** Who said the swear word. */
+  adultId?: string
   /** The child who proposed to sell it, if one did. */
   childId: string | null
-  /** In cents. 0 until it is sold. */
+  /** In cents. 0 until it is sold, or confirmed. */
   amount: number
   status: 'proposed' | 'done' | 'refused'
   day: Day
@@ -175,8 +177,8 @@ export interface Family {
   pockets: Record<string, Pocket>
   /** What was sold and spent, the latest first. What the pot holds is in `balances`, and its wishes in `pockets`. */
   pot: PotItem[]
-  // Known to adults only
   adults: Member[]
+  /** Known to adults only. */
   devices: Device[]
 }
 
@@ -198,6 +200,8 @@ export interface FamilyStore {
   propose(childId: string | null, name: string): Promise<void>
   /** Keeps something that was proposed. */
   keep(id: string): Promise<void>
+  /** Says that an adult swore: it waits for an adult, then it costs them `SWEAR`. */
+  hearSwear(adultId: string, childId: string | null): Promise<void>
 
   // What an adult does
   /** Something was sold: proposed before, or not. */
@@ -206,7 +210,7 @@ export interface FamilyStore {
   spend(name: string, amount: number): Promise<void>
   /** Says that a chore is done: nothing to confirm. */
   tick(childId: string, choreId: string): Promise<void>
-  /** Confirms chores or accepts rewards. The first answer stands. */
+  /** Confirms chores and swear words, or accepts rewards. The first answer stands. */
   accept(ids: string[]): Promise<void>
   /** Adds or takes away. Fails when something would go below zero. */
   move(childId: string, amounts: Partial<Amounts>, reason: string): Promise<void>

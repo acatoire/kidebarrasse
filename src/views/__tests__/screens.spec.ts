@@ -7,6 +7,7 @@ beforeEach(() => {
   vi.resetModules()
   localStorage.clear()
   // Not in jsdom
+  vi.stubGlobal('scrollTo', () => {})
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true
   }
@@ -114,7 +115,7 @@ it('opens the page of a child with their code only', async () => {
     }
   }
   await type('999')
-  expect(screen.get('dialog').text()).toContain("Ce n'est pas ça")
+  expect(screen.get('dialog[aria-label^="Salut"]').text()).toContain("Ce n'est pas ça")
   expect(session.unlockedChild.value).toBeNull()
   await type('123')
   expect(session.unlockedChild.value).toBe('sacha')
@@ -269,6 +270,64 @@ it('puts what is sold in the family pot, and shows it on the shared screen', asy
   expect(latest).toContain('une idée de Lou')
   expect(latest).toContain('+20 €')
   expect(screen.find('[aria-labelledby="proposed"]').exists()).toBe(false)
+})
+
+it('puts 50 cents in the pot when an adult swore, once an adult confirms', async () => {
+  const { show } = await start()
+  const { screen: shared, tap } = await show(import('../DashboardView.vue'))
+  const pot = () => shared.get('.pot strong').text()
+  expect(pot().replace(/\s/g, ' ')).toBe('La cagnotte de la famille : 87 €')
+  await tap('#@!')
+  expect(shared.get('dialog').attributes('open')).toBeDefined()
+  await tap('Alix')
+  expect(shared.get('.swear [aria-live]').text()).toBe(
+    "Alix : c'est noté ! Un parent va confirmer.",
+  )
+  expect(pot().replace(/\s/g, ' ')).toContain('87 €')
+  expect(shared.get('.waiting b').text()).toBe('4')
+
+  const { screen: parent } = await show(import('../ParentView.vue'))
+  await parent.get('[aria-label="Oui : Alix, Gros mot"]').trigger('click')
+  await flushPromises()
+  expect(pot().replace(/\s/g, ' ')).toContain('87,50 €')
+  const { screen } = await show(import('../PotView.vue'))
+  expect(screen.text()).toContain('Gros mot : Alix')
+  expect(screen.get('[aria-labelledby="swears"]').text()).toMatch(/Ce mois-ci :\s*Alix 1 fois/)
+
+  // A "no" costs nothing
+  await tap('#@!')
+  await tap('Camille')
+  await parent.get('[aria-label="Non : Camille, Gros mot"]').trigger('click')
+  await flushPromises()
+  expect(pot().replace(/\s/g, ' ')).toContain('87,50 €')
+})
+
+it('takes goBilles away when it goes wrong, never more than what is free', async () => {
+  const { show } = await start()
+  const { goBilles } = await dashboard(show)
+  const { screen, button, tap } = await show(import('../ParentView.vue'))
+  const said = () => screen.get('section[aria-labelledby="tick"] [aria-live]').text()
+  expect(screen.find('.amounts').exists()).toBe(false)
+  await tap('Crise')
+  await tap('−3')
+  expect(goBilles('Sacha')).toBe(31)
+  expect(said()).toBe('Crise : −3 goBilles pour Sacha.')
+  expect(screen.find('.amounts').exists()).toBe(false)
+
+  await tap('Lou')
+  for (let i = 0; i < 2; i++) {
+    await tap('Bêtise')
+    await tap('−5')
+  }
+  expect(goBilles('Lou')).toBe(3)
+  await tap('Mauvaise note')
+  expect(button('−5').attributes('disabled')).toBeDefined()
+  expect(button('−3').attributes('disabled')).toBeUndefined()
+  expect(said()).toBe("Lou n'a que 3 goBilles de libre.")
+
+  const { screen: bank, tap: choose } = await show(import('../BankView.vue'))
+  await choose('Lou')
+  expect(bank.text()).toContain('Bêtise')
 })
 
 it('lets a child propose something to sell, and leaves the amounts to adults', async () => {

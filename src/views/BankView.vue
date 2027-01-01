@@ -9,7 +9,7 @@ import WishFields from '@/components/WishFields.vue'
 import { baseWishes } from '@/family/catalogue'
 import { balanceOf } from '@/family/rules'
 import type { Amounts, Line, Pocket } from '@/family/types'
-import { dayOf } from '@/family/week'
+import { dayOf, weekdayOf } from '@/family/week'
 import { firstPay, newPocket } from '@/money/dues'
 import { filled, toFill } from '@/money/wishes'
 import { useFamily, useStore } from '@/session'
@@ -98,7 +98,7 @@ function editable(pocket: Pocket) {
   return {
     ...rest,
     /** 0 for Monday. */
-    weekday: nextPay ? (new Date(`${nextPay}T12:00:00`).getDay() + 6) % 7 : 5,
+    weekday: nextPay ? weekdayOf(nextPay) : 5,
     goal: goal ?? { name: '', price: 0 },
     wishes: toFill(wishes),
     // One of them may have left the catalogue
@@ -148,12 +148,16 @@ const cost = computed(() => {
 </script>
 
 <template>
-  <SeaHeader>
-    <h1>Banque</h1>
+  <!-- It stays, to know at any time whose money this is -->
+  <SeaHeader stays>
+    <div class="title">
+      <h1>Banque</h1>
+      <ChildTabs v-model="chosen" :children="family.children" compact />
+    </div>
+    <p v-if="message" class="done" role="status">{{ message }}</p>
   </SeaHeader>
   <main class="page">
     <section class="panel">
-      <ChildTabs v-model="chosen" :children="family.children" />
       <dl>
         <div>
           <dt>{{ family.currency }}</dt>
@@ -170,8 +174,6 @@ const cost = computed(() => {
       </dl>
       <p>L'argent reste chez toi : l'appli dit seulement ce que tu gardes pour chaque enfant.</p>
     </section>
-
-    <p v-if="message" class="message" role="status">{{ message }}</p>
 
     <form class="panel" @submit.prevent="addByHand">
       <h2>Ajouter ou enlever</h2>
@@ -272,6 +274,27 @@ const cost = computed(() => {
 </template>
 
 <style scoped>
+.title,
+.done {
+  max-width: 36rem;
+  margin-inline: auto;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.title > :last-child {
+  flex: 1;
+}
+
+.done {
+  padding-top: 0.3rem;
+  font-weight: 700;
+}
+
 dl {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

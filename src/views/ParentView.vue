@@ -5,12 +5,13 @@ import { RouterLink } from 'vue-router'
 import ChildTabs from '@/components/ChildTabs.vue'
 import CodePad from '@/components/CodePad.vue'
 import SeaHeader from '@/components/SeaHeader.vue'
-import { timesDone } from '@/family/rules'
+import { SWEAR } from '@/family/pot'
+import { available, timesDone } from '@/family/rules'
 import type { Chore, Report } from '@/family/types'
 import { dayOf, weekOf } from '@/family/week'
 import router from '@/router'
 import { lend, useFamily, useStore } from '@/session'
-import { rank } from '@/words'
+import { inEuros, rank } from '@/words'
 
 const store = useStore()
 const family = await useFamily()
@@ -33,7 +34,7 @@ const weekday = (day: string) =>
   new Date(`${day}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long' })
 
 const waiting = computed(() => {
-  const { chores, reports, requests } = family.value
+  const { adults, chores, pot, reports, requests } = family.value
   return [
     ...reports
       .filter(({ status }) => status === 'waiting')
@@ -58,10 +59,21 @@ const waiting = computed(() => {
         what: name,
         note: `Demande à ${price} ${family.value.currency}`,
       })),
+    ...pot
+      .filter(({ kind, status }) => kind === 'swear' && status === 'proposed')
+      .map(({ id, name, adultId }) => ({
+        id,
+        who: adults.find((adult) => adult.id === adultId)?.firstName ?? '',
+        what: name,
+        note: `+${inEuros(SWEAR)} dans la cagnotte`,
+      })),
   ]
 })
 
-const toSell = computed(() => family.value.pot.filter(({ status }) => status === 'proposed').length)
+const toSell = computed(
+  () =>
+    family.value.pot.filter(({ kind, status }) => kind === 'sale' && status === 'proposed').length,
+)
 
 const title = computed(() => {
   const count = waiting.value.length
@@ -90,7 +102,26 @@ async function tryTo(act: () => Promise<void>, done = '') {
     message.value = "Ça n'a pas marché. Vérifie ta connexion, puis réessaie."
   }
 }
-watch(chosen, () => (message.value = ''))
+// ── When it goes wrong
+
+const TROUBLES = ['Bêtise', 'Crise', 'Mauvaise note']
+/** What happened, until one says how much it costs. */
+const trouble = ref('')
+/** What can be taken: never what is set aside for a reward. */
+const left = computed(() => available(family.value, chosen.value))
+function takeAway(amount: number) {
+  const reason = trouble.value
+  trouble.value = ''
+  return tryTo(
+    () => store.move(chosen.value, { goBilles: -amount }, reason),
+    `${reason} : −${amount} ${family.value.currency} pour ${nameOf(chosen.value)}.`,
+  )
+}
+
+watch(chosen, () => {
+  message.value = ''
+  trouble.value = ''
+})
 const tick = ({ id, name }: Chore) =>
   tryTo(() => store.tick(chosen.value, id), `${name} : noté pour ${nameOf(chosen.value)}.`)
 
@@ -153,7 +184,38 @@ function lendWith(code: string) {
           {{ chore.name }}
         </button>
       </div>
-      <p aria-live="polite">{{ message || "Choisis l'enfant, puis la tâche." }}</p>
+      <h3>Ça s'est mal passé ?</h3>
+      <div class="troubles">
+        <button
+          v-for="name in TROUBLES"
+          :key="name"
+          type="button"
+          :aria-pressed="name === trouble"
+          @click="((trouble = name === trouble ? '' : name), (message = ''))"
+        >
+          {{ name }}
+        </button>
+      </div>
+      <div v-if="trouble" class="amounts" role="group" aria-label="Combien enlever">
+        <span>{{ family.currency }} à enlever</span>
+        <button
+          v-for="n in [1, 3, 5]"
+          :key="n"
+          type="button"
+          class="button"
+          :disabled="n > left"
+          @click="takeAway(n)"
+        >
+          −{{ n }}
+        </button>
+      </div>
+      <p aria-live="polite">
+        <template v-if="message">{{ message }}</template>
+        <template v-else-if="trouble && left < 5">
+          {{ nameOf(chosen) }} n'a que {{ left }} {{ family.currency }} de libre.
+        </template>
+        <template v-else>Choisis l'enfant, puis ce qui s'est passé.</template>
+      </p>
     </section>
     <button type="button" class="lend" @click="lending = true">
       Prêter mon téléphone à un enfant
@@ -244,6 +306,46 @@ li .button {
   border-radius: 1.1rem;
   background: var(--sky);
   line-height: 1.2;
+}
+
+h3 {
+  margin: 0.3rem 0 0;
+  font-size: 1.1rem;
+}
+
+.troubles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.troubles button {
+  min-height: 3rem;
+  padding: 0.25rem;
+  border: 3px solid var(--coral);
+  border-radius: 1.1rem;
+  background: #fff;
+  line-height: 1.1;
+}
+
+.troubles [aria-pressed='true'] {
+  background: #fde6df;
+  font-weight: 700;
+}
+
+.amounts {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.amounts span {
+  flex: 1;
+}
+
+.amounts .button {
+  min-width: 3.5rem;
+  padding-inline: 0.5rem;
 }
 
 .lend {

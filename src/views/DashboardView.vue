@@ -6,6 +6,8 @@ import ChestIcon from '@/components/ChestIcon.vue'
 import ChildBand from '@/components/ChildBand.vue'
 import CodePad from '@/components/CodePad.vue'
 import SeaHeader from '@/components/SeaHeader.vue'
+import SwearButton from '@/components/SwearButton.vue'
+import WeekDots from '@/components/WeekDots.vue'
 import { potOf } from '@/family/pot'
 import type { Child } from '@/family/types'
 import { dayOf } from '@/family/week'
@@ -23,7 +25,8 @@ const pot = computed(() => potOf(family.value))
 const waiting = computed(
   () =>
     [...family.value.reports, ...family.value.requests].filter(({ status }) => status === 'waiting')
-      .length,
+      .length +
+    family.value.pot.filter(({ kind, status }) => kind === 'swear' && status === 'proposed').length,
 )
 
 /** A device of one child shows this one only. */
@@ -50,7 +53,10 @@ function open(child: Child) {
     <SeaHeader>
       <div class="title">
         <h1>{{ family.name }}</h1>
-        <p class="day">{{ longDay(dayOf(now)) }}</p>
+        <div class="day">
+          <p>{{ longDay(dayOf(now)) }}</p>
+          <WeekDots :day="dayOf(now)" />
+        </div>
         <p v-if="waiting" class="waiting">
           <b>{{ waiting }}</b> {{ waiting > 1 ? 'attendent' : 'attend' }} un parent
         </p>
@@ -75,7 +81,10 @@ function open(child: Child) {
         <template v-else>On y met ce qu'on vend d'occasion</template>
       </span>
     </RouterLink>
-    <RouterLink class="how" :to="{ name: 'about' }">Comment ça marche ?</RouterLink>
+    <div class="foot">
+      <SwearButton v-if="family.adults.length" :adults="family.adults" />
+      <RouterLink :to="{ name: 'about' }">Comment ça marche ?</RouterLink>
+    </div>
     <CodePad
       v-if="asked"
       :title="`Salut ${asked.firstName} !`"
@@ -105,6 +114,8 @@ function open(child: Child) {
 }
 
 .day {
+  display: grid;
+  gap: 0.25rem;
   font-size: 1.25rem;
 }
 
@@ -160,11 +171,15 @@ main > :nth-child(3n + 2) {
   text-decoration: none;
 }
 
-.how {
-  padding-bottom: 0.7rem;
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 1.5rem;
+  padding: 0 1rem 0.7rem;
   background: var(--sand);
   color: var(--wood);
-  text-align: center;
 }
 
 .pot svg {

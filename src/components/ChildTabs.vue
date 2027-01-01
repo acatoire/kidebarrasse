@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import type { Child } from '@/family/types'
 
-defineProps<{ children: Child[] }>()
+/** Compact: next to a title. */
+defineProps<{ children: Child[]; compact?: boolean }>()
 const chosen = defineModel<string>({ required: true })
 </script>
 
 <template>
-  <div class="tabs" role="group" aria-label="Enfant">
+  <div class="tabs" :class="{ compact }" role="group" aria-label="Enfant">
     <button
       v-for="{ id, firstName } in children"
       :key="id"
@@ -34,6 +35,16 @@ button {
   background: #fff;
   font-weight: 700;
   text-overflow: ellipsis;
+}
+
+.compact {
+  grid-template-columns: repeat(auto-fit, minmax(3.7rem, 1fr));
+  gap: 0.35rem;
+}
+
+.compact button {
+  min-height: 2.75rem;
+  padding: 0 0.25rem;
 }
 
 [aria-pressed='true'] {

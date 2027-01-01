@@ -58,6 +58,9 @@ screen: if it takes longer, the app will not last a month.
 
 An adult who ticks a chore directly has nothing to confirm.
 
+**When it goes wrong**, an adult takes goBilles away: 1, 3 or 5, for something silly, a tantrum or a bad mark. Never more
+than the child has free: what is set aside for a reward stays. The reason is written in the history of the bank.
+
 A child can say once a day that a daily chore is done, and twice when the week has two occasions a day, like the table:
 they set it, then clear it. What they said yesterday and nobody answered yet does not keep them from saying it today.
 
@@ -149,6 +152,9 @@ A pot apart, for all the children together: what the family sells second-hand go
 - **A child proposes** something to sell, on any screen, without a code. An adult says how much it brought once it is sold,
   or that it is kept.
 - **An adult can note a sale directly**, and what the family spent.
+- **The swear jar**: on the shared screen and on the page of the pot, a child says which adult swore. Once an adult confirms,
+  like everything children say, 50 cents go into the pot. The page of the pot counts how many times each adult swore this
+  month.
 - The pot has its own flask, with coins that stack up, and up to five common wishes drawn next to it. The shared screen
   shows what it holds and what is missing for the next wish.
 - It belongs to nobody in particular: it is not split between the children, and it earns no interest. The list says who had
@@ -216,10 +222,15 @@ For each child, two flasks side by side:
 
 Next to them: the goals of the week, what is waiting for an answer, the savings chest, and the timer when one is running.
 
+Under the date, seven bubbles show how far the week is, since the goals start again on Monday. Wednesday, Saturday and
+Sunday are special to a child: they have a starfish, a boat and the sun instead of a letter.
+
 **(proposal)**
 
-- The scale of a flask follows the biggest thing the child is aiming for, so that the level always moves in a way they can
-  see. A coin is worth 1, 2 or 5 €, and the value is written next to the flask.
+- **A flask is full at the biggest thing drawn next to it**, or at what the child has when that is more. A child counts
+  the pieces, so one marble is one goBille and one coin is one euro, and their size follows: few coins are large ones in
+  one stack, many are small ones in three. Only beyond 112 goBilles or 100 € is a piece worth 2, 5 or 10, and under 12 €,
+  a coin is worth cents. The value is written next to the flask.
 - The number is always written next to the flask, and each mark has a picture: a child who cannot read yet understands it.
 
 ### The others
@@ -229,7 +240,7 @@ Next to them: the goals of the week, what is waiting for an answer, the savings 
 | Home | Adult | What is waiting, and ticking a chore in two taps |
 | Child's page | Everyone | The dashboard of one child, with "I did it" and "I would like…" |
 | Child mode | Child, on a parent's phone | The child's page, without settings or confirmation. Leaving it asks for a code that the adult chooses when lending the phone |
-| Bank | Adult | Pocket money, other lines, savings and their rate, history |
+| Bank | Adult | Pocket money, other lines, savings and their rate, history. The child on screen stays written at the top |
 | Simulator | Everyone | Playing with savings and loans, with made-up amounts and rates |
 | Catalogue | Adult | Chores, goals, rewards and prices: pick, change, add |
 | Prices | Adult | All the prices of one kind on one screen, to compare them, change one, or add an idea at the right price |

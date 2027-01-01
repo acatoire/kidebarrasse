@@ -19,7 +19,7 @@ import {
   type Transaction,
 } from 'firebase/firestore'
 
-import { newProposal, POT, potLine } from '@/family/pot'
+import { newProposal, newSwear, POT, potLine, SWEAR, swearOf } from '@/family/pot'
 import {
   endOf,
   extraLine,
@@ -150,7 +150,7 @@ export function createFamilyStore(familyId: string, as: 'adult' | 'device'): Fam
 
   const isReport = (id: string) => known().reports.some((report) => report.id === id)
 
-  /** Counts a sale or a spending, once, with its movement. */
+  /** Counts a sale, a swear word or a spending, once, with its movement. */
   async function settle({ id, ...item }: PotItem) {
     // The families made before the pot existed have no total for it
     const totalRef = at('totals', POT)
@@ -202,7 +202,7 @@ export function createFamilyStore(familyId: string, as: 'adult' | 'device'): Fam
 
   return {
     watch(onFamily, onGone) {
-      const parts: Partial<Family> = as === 'device' ? { adults: [], devices: [] } : {}
+      const parts: Partial<Family> = as === 'device' ? { devices: [] } : {}
       const NAMES = [
         'children',
         'chores',
@@ -279,12 +279,8 @@ export function createFamilyStore(familyId: string, as: 'adult' | 'device'): Fam
         list(query(within(familyId, 'pot'), orderBy('day', 'desc'), limit(POT_SHOWN)), 'pot'),
         byChild(within(familyId, 'totals'), 'balances'),
         byChild(within(familyId, 'pockets'), 'pockets'),
-        ...(as === 'adult'
-          ? [
-              list(within(familyId, 'adults'), 'adults'),
-              list(within(familyId, 'devices'), 'devices'),
-            ]
-          : []),
+        list(within(familyId, 'adults'), 'adults'),
+        ...(as === 'adult' ? [list(within(familyId, 'devices'), 'devices')] : []),
       ]
       return () => stops.forEach((stop) => stop())
     },
@@ -297,7 +293,8 @@ export function createFamilyStore(familyId: string, as: 'adult' | 'device'): Fam
       await setDoc(at('requests', id), { ...request, endsAt: null })
     },
     async refuse(id) {
-      await updateDoc(at(isReport(id) ? 'reports' : 'requests', id), { status: 'refused' })
+      const part = isReport(id) ? 'reports' : swearOf(known(), id) ? 'pot' : 'requests'
+      await updateDoc(at(part, id), { status: 'refused' })
     },
     async propose(childId, name) {
       const { id, ...item } = newProposal(newId(), childId, name, today())
@@ -305,6 +302,10 @@ export function createFamilyStore(familyId: string, as: 'adult' | 'device'): Fam
     },
     async keep(id) {
       await updateDoc(at('pot', id), { status: 'refused' })
+    },
+    async hearSwear(adultId, childId) {
+      const { id, ...item } = newSwear(newId(), childId, adultId, today())
+      await setDoc(at('pot', id), item)
     },
     sell: ({ id = newId(), name, childId }, amount) =>
       settle({ ...newProposal(id, childId, name, today()), amount }),
@@ -314,7 +315,11 @@ export function createFamilyStore(familyId: string, as: 'adult' | 'device'): Fam
     tick: (childId, choreId) => confirm(newId(), { childId, choreId, day: today() }),
     async accept(ids) {
       // One after the other: two chores of the same goal must count one after the other
-      for (const id of ids) await (isReport(id) ? confirm(id) : grant(id))
+      for (const id of ids) {
+        const swear = swearOf(known(), id)
+        if (swear) await settle({ ...swear, amount: SWEAR })
+        else await (isReport(id) ? confirm(id) : grant(id))
+      }
     },
     move: (childId, amounts, reason) => {
       const id = newId()

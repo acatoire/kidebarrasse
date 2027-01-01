@@ -467,6 +467,42 @@ describe('the family pot', () => {
     await assertFails(sell(as('alix'), 'bike', 4000))
   })
 
+  it('takes a swear word from a device, and counts it once an adult confirms', async () => {
+    const swear = (more = {}) =>
+      item({ kind: 'swear', name: 'Gros mot', adultId: 'alix', childId: null, ...more })
+    await link(as('alix'), 'one', 'tablet')
+    const tablet = device('tablet')
+    await assertSucceeds(setDoc(at(tablet, 'pot/oops'), swear()))
+    // Someone who is not in the family, nobody, a price of one's own, or a sale that accuses
+    for (const wrong of [
+      swear({ adultId: 'zoe' }),
+      item({ kind: 'swear' }),
+      swear({ amount: 5000 }),
+      swear({ kind: 'sale' }),
+    ]) {
+      await assertFails(setDoc(at(tablet, 'pot/wrong'), wrong))
+    }
+    const confirm = (db: Firestore, by: string, euros: number) => {
+      const batch = writeBatch(db)
+      batch.update(at(db, 'pot/oops'), { amount: 50, status: 'done' })
+      batch.set(at(db, 'lines/pot:oops'), {
+        childId: 'family',
+        goBilles: 0,
+        euros,
+        savings: 0,
+        reason: 'Gros mot',
+        day: '2026-12-31',
+        by,
+        at: serverTimestamp(),
+      })
+      batch.set(at(db, 'totals/family'), { ...EMPTY, euros, lastLine: 'pot:oops' })
+      return batch.commit()
+    }
+    await assertFails(confirm(tablet, 'tablet', 50))
+    await assertFails(confirm(as('alix'), 'alix', 5000))
+    await assertSucceeds(confirm(as('alix'), 'alix', 50))
+  })
+
   it('stays when a child goes, and forgets whose things they were', async () => {
     const db = as('alix')
     await sell(db, 'bike', 4000)
@@ -510,7 +546,7 @@ describe('a linked device', () => {
   const at = (path: string) => doc(tablet(), `families/one/${path}`)
   beforeEach(() => link(as('alix'), 'one', 'tablet'))
 
-  it('sees what it shows, and not the adults nor the history', async () => {
+  it('sees what it shows, and not the devices nor the history', async () => {
     await assertSucceeds(getDoc(doc(tablet(), 'families/one')))
     await assertSucceeds(getDoc(doc(tablet(), 'deviceLinks/tablet')))
     for (const part of [
@@ -521,10 +557,11 @@ describe('a linked device', () => {
       'totals',
       'pauses',
       'pockets',
+      'adults',
     ]) {
       await assertSucceeds(getDocs(collection(tablet(), 'families/one', part)))
     }
-    for (const part of ['adults', 'invites', 'devices', 'lines', 'goals']) {
+    for (const part of ['invites', 'devices', 'lines', 'goals']) {
       await assertFails(getDocs(collection(tablet(), 'families/one', part)))
     }
     await assertFails(getDoc(doc(tablet(), 'families/two')))
