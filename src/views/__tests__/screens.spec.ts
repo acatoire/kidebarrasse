@@ -213,6 +213,15 @@ it('adds a line of the base catalogue, and takes one out', async () => {
   expect(child.text()).not.toContain('Soirée pyjama')
 })
 
+it('keeps the goals that are too high folded, at the bottom of the catalogue', async () => {
+  const { show } = await start()
+  const { screen } = await show(import('../CatalogueView.vue'))
+  const last = screen.findAll('section').at(-1)!
+  expect(last.get('details').attributes('open')).toBeUndefined()
+  expect(last.get('summary').text()).toBe('1 objectif trop haut pour la semaine')
+  expect(last.text()).toContain('Mettre ou débarrasser la table : il faudrait 15 occasions')
+})
+
 it('compares the prices, changes one and adds an idea', async () => {
   const { show } = await start()
   const { screen, tap } = await show(import('../PricesView.vue'))
