@@ -472,6 +472,9 @@ describe('pocket money', () => {
     const wishes = (...prices: number[]) => prices.map((price) => ({ name: 'Casque', price }))
     await assertSucceeds(setDoc(at, pocket()))
     await assertSucceeds(setDoc(at, pocket({ wishes: wishes(1, 2, 3, 4, 5) })))
+    for (const shownRewards of [[], ['film'], ['a', 'b', 'c', 'd', 'e']]) {
+      await assertSucceeds(setDoc(at, pocket({ shownRewards })))
+    }
     for (const more of [
       { amount: -1 },
       { toChest: 2000 },
@@ -480,6 +483,9 @@ describe('pocket money', () => {
       { payDay: 40 },
       { goal: { name: 'Vélo', price: 0 } },
       { wishes: wishes(1, 2, 3, 4, 5, 6) },
+      { shownRewards: 'film' },
+      { shownRewards: ['a', 'b', 'c', 'd', 'e', 'f'] },
+      { shownRewards: ['a', 'b', 'c', 'd', 5] },
       { wishes: wishes(1, 2, 3, 0) },
       { wishes: wishes(1, 2, 3, 4, 0) },
     ]) {

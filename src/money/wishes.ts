@@ -1,11 +1,9 @@
 import type { Wish } from '@/family/types'
-
-/** What can be drawn next to a flask. The access rules know this number too. */
-const MOST = 5
+import { MOST_MARKS } from '@/flask/fill'
 
 /** The wishes to edit, with room for the ones that are missing. */
 export const toFill = (wishes: Wish[]): Wish[] =>
-  Array.from({ length: MOST }, (_, i) => ({ ...(wishes[i] ?? { name: '', price: 0 }) }))
+  Array.from({ length: MOST_MARKS }, (_, i) => ({ ...(wishes[i] ?? { name: '', price: 0 }) }))
 
 /** The ones that have a name and a price. */
 export const filled = (wishes: Wish[]): Wish[] =>

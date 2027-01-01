@@ -183,7 +183,7 @@ it('takes up to five wishes, from the catalogue too', async () => {
   await tap('Petit Lego')
   expect(wishes()[1]).toEqual(['Petit Lego', '15'])
   // Taken: it is no longer among the ideas
-  expect(screen.get('.ideas').text()).not.toContain('Petit Lego')
+  expect(screen.findAll('.chips').at(-1)!.text()).not.toContain('Petit Lego')
   await screen.findAll('form')[1]!.trigger('submit')
   await flushPromises()
   // All are drawn next to the flask
@@ -192,6 +192,37 @@ it('takes up to five wishes, from the catalogue too', async () => {
   for (const name of ['Une BD', 'Petit Lego', 'Maquette', 'Manga', 'Trottinette']) {
     expect(text).toContain(name)
   }
+})
+
+it('draws the rewards an adult chose next to the marbles of a child, or picks three', async () => {
+  const { show } = await start()
+  const { screen: shared } = await dashboard(show)
+  const drawn = (name: string) => {
+    const [marbles] = shared.findAll(`section[aria-label="${name}"] .flask`)
+    return marbles!.findAll('li').map((one) => one.text())
+  }
+  const alone = ["30 min d'écran5", '1 h de console10', 'Soirée pyjama40']
+  expect(drawn('Sacha')).toEqual(alone)
+
+  const { screen, button, tap } = await show(import('../BankView.vue'))
+  expect(screen.text()).toContain("Trois, choisies par l'appli")
+  for (const name of ['Choisir le film', 'Aller chez un copain']) await tap(name)
+  expect(button('Choisir le film').attributes('aria-pressed')).toBe('true')
+  expect(screen.text()).toContain('Choisies : 2 sur 5')
+  const save = async () => {
+    await screen.findAll('form')[1]!.trigger('submit')
+    await flushPromises()
+  }
+  await save()
+  expect(drawn('Sacha').sort()).toEqual(['Aller chez un copain10', 'Choisir le film5'])
+  // Each child has their own
+  expect(drawn('Lou')).toEqual(alone)
+
+  for (const name of ['30 min', '1 h de', 'Soirée pyjama']) await tap(name)
+  expect(button('Choisir le dîner').attributes('disabled')).toBeDefined()
+  for (const one of screen.findAll('.chips [aria-pressed="true"]')) await one.trigger('click')
+  await save()
+  expect(drawn('Sacha')).toEqual(alone)
 })
 
 it('keeps a lent phone to the screens of the children, until its code', async () => {

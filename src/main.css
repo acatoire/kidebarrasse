@@ -218,6 +218,40 @@ legend {
   font-weight: 700;
 }
 
+/* A list to open, in a form */
+form summary {
+  min-height: 2.75rem;
+  padding-block: 0.6rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Many small things to pick from */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding-top: 0.25rem;
+}
+
+.chips button {
+  min-height: 2.5rem;
+  padding: 0.2rem 0.8rem;
+  border: 3px solid var(--water);
+  border-radius: 1.3rem;
+  background: #fff;
+  color: inherit;
+}
+
+.chips button:disabled {
+  opacity: 0.5;
+}
+
+.chips [aria-pressed='true'] {
+  background: var(--water);
+  color: #fff;
+}
+
 /* A box to tick, then its words */
 .choice {
   display: flex;
