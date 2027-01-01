@@ -254,7 +254,10 @@ export function createFamilyStore(familyId: string, as: 'adult' | 'device'): Fam
           familyDocument(familyId),
           (family) => {
             const data = family.data()
-            if (data) tell({ name: data.name, currency: data.currency, children: data.children })
+            if (data) {
+              const { name, currency, monthGoal, children } = data
+              tell({ name, currency, monthGoal, children })
+            }
           },
           gone,
         ),
@@ -346,6 +349,9 @@ export function createFamilyStore(familyId: string, as: 'adult' | 'device'): Fam
     },
     async saveReward({ id, ...reward }) {
       await setDoc(at('rewards', id), reward)
+    },
+    async saveMonthGoal(monthGoal) {
+      await updateDoc(familyDocument(familyId), { monthGoal })
     },
     async saveFamily({ name, currency, children }) {
       const childIds = children.map(({ id }) => id)

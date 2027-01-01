@@ -75,7 +75,7 @@ service cloud.firestore {
       allow delete: if isMe(uid) || isAdult(resource.data.familyId);
     }
 
-    // ── Families: { name, currency, children: [{ id, firstName, animal, code }], childIds, createdBy, createdAt,
+    // ── Families: { name, currency, monthGoal, children: [{ id, firstName, animal, code }], childIds, createdBy, createdAt,
     // closing }. Anyone can create some. There is no field for a last name, a date of birth or a photo, on purpose.
 
     match /families/{familyId} {
@@ -92,6 +92,8 @@ service cloud.firestore {
       function isFamily(data) {
         return isText(data.name, 40)
           && isText(data.currency, 20)
+          && (!('monthGoal' in data)
+            || (data.monthGoal is int && data.monthGoal >= 4 && data.monthGoal <= 1000))
           && data.children is list && data.children.size() >= 1 && data.children.size() <= 8
           && data.childIds is list && data.childIds.size() == data.children.size()
           && isChild(data.children, data.childIds, 0) && isChild(data.children, data.childIds, 1)
@@ -124,7 +126,7 @@ service cloud.firestore {
         && isFamily(request.resource.data);
       allow update: if isAdult(familyId)
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['name', 'currency', 'children', 'childIds', 'closing'])
+          .hasOnly(['name', 'currency', 'monthGoal', 'children', 'childIds', 'closing'])
         && (resource.data.closing == false || request.resource.data.closing == true)
         && request.resource.data.closing is bool
         && isFamily(request.resource.data);

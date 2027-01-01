@@ -46,6 +46,7 @@ function check(code: string) {
   </nav>
   <nav v-else-if="session?.device" class="bar" aria-label="Appareil">
     <RouterLink class="link" :to="{ name: 'dashboard' }">Accueil</RouterLink>
+    <RouterLink class="link" :to="{ name: 'about' }">Comment ça marche ?</RouterLink>
     <RouterLink class="link" :to="{ name: 'device' }">Cet appareil</RouterLink>
   </nav>
   <div v-else-if="session && !forChildren" class="bar" :class="{ alone: !session.demo && !choice }">

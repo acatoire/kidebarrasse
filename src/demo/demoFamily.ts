@@ -26,9 +26,9 @@ const euros = (amount: number) => amount * 100
  * the chest for the big one: it holds much more.
  */
 const BEFORE: Record<string, [number, number, number]> = {
-  sacha: [28, 24, 340],
-  lou: [4, 7, 320],
-  noe: [21, 38, 620],
+  sacha: [32, 24, 340],
+  lou: [10, 7, 320],
+  noe: [23, 38, 620],
 }
 
 /** What was already done this week: child, chore, how many times. */
@@ -241,6 +241,7 @@ export function createDemoFamily(now = () => new Date()): FamilyStore {
     saveChore: (chore) => change((current) => ({ ...current, chores: put(current.chores, chore) })),
     saveReward: (reward) =>
       change((current) => ({ ...current, rewards: put(current.rewards, reward) })),
+    saveMonthGoal: (monthGoal) => change((current) => ({ ...current, monthGoal })),
     saveFamily: (changes) =>
       change((current) => {
         const kept = new Set(changes.children.map(({ id }) => id))

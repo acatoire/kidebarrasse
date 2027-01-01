@@ -161,6 +161,8 @@ export interface Family {
   name: string
   /** How this family calls its goBilles. */
   currency: string
+  /** What all the goals of a month should earn a child. `MONTH_GOAL` when the family chose nothing. */
+  monthGoal?: number
   children: Child[]
   chores: Chore[]
   rewards: Reward[]
@@ -217,5 +219,6 @@ export interface FamilyStore {
   saveReward(reward: Reward): Promise<void>
   /** Children who are no longer in the list are erased, with all that is theirs. */
   saveFamily(changes: Pick<Family, 'name' | 'currency' | 'children'>): Promise<void>
+  saveMonthGoal(monthGoal: number): Promise<void>
   pause(childId: string, week: Day, paused: boolean): Promise<void>
 }

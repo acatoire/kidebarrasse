@@ -3,6 +3,7 @@ import { computed, nextTick, ref, shallowRef } from 'vue'
 
 import AppIcon from '@/components/AppIcon.vue'
 import SeaHeader from '@/components/SeaHeader.vue'
+import { balance, MONTH_GOAL, monthTotal, roundTarget } from '@/family/balance'
 import {
   boundsOf,
   byPrices,
@@ -10,9 +11,12 @@ import {
   pricesOf,
   saveItem,
   withPrices,
+  type Item,
   type Kind,
 } from '@/family/items'
+import type { Chore } from '@/family/types'
 import { useFamily, useStore } from '@/session'
+import { inEffort } from '@/words'
 
 const store = useStore()
 const family = await useFamily()
@@ -34,12 +38,71 @@ const items = computed(() =>
   ),
 )
 const item = computed(() => items.value.find(({ id }) => id === chosen.value?.id))
+
+// ── The month: what the goals earn a child who reaches them all
+
+const target = computed(() => family.value.monthGoal ?? MONTH_GOAL)
+const chores = computed(() => family.value.chores.filter(({ active }) => active))
+/** All the chores worth something else, until they are saved. */
+const plan = shallowRef<Chore[] | null>(null)
+/** The chores with what is being changed, or added. */
+const choresToBe = computed(() => {
+  if (plan.value) return plan.value
+  if (!item.value || !chosen.value) return chores.value
+  const one = withPrices(item.value, chosen.value.prices)
+  if (one.kind !== 'daily') return chores.value
+  return [...chores.value.filter(({ id }) => id !== one.id), { ...one, active: true }]
+})
+const months = computed(() =>
+  family.value.children.map(({ id, firstName }) => ({
+    id,
+    firstName,
+    now: monthTotal(chores.value, id),
+    next: monthTotal(choresToBe.value, id),
+  })),
+)
+/** As long as the longest, with some room after the target. */
+const gauge = computed(() => Math.max(target.value * 1.5, ...months.value.map(({ next }) => next)))
+const canBalance = computed(() => {
+  const most = Math.max(0, ...months.value.map(({ now }) => now))
+  return most > 0 && most !== target.value
+})
+function verdict(total: number): string {
+  const off = total - target.value
+  if (off === 0) return 'pile !'
+  return off > 0 ? `${off} de trop` : `il manque ${-off}`
+}
+
+function planMonth() {
+  chosen.value = null
+  message.value = ''
+  plan.value = balance(chores.value, target.value)
+}
+function setTarget(event: Event) {
+  const field = event.target as HTMLInputElement
+  const wanted = roundTarget(Number(field.value))
+  if (wanted >= 4 && wanted <= 1000) void tryTo(() => store.saveMonthGoal(wanted))
+  field.value = String(wanted >= 4 && wanted <= 1000 ? wanted : target.value)
+}
+const savePlan = () =>
+  tryTo(async () => {
+    for (const one of plan.value ?? []) await store.saveChore(one)
+    plan.value = null
+  })
+
+// ── The lines
+
+const pricesToBe = (one: Item): number[] =>
+  chosen.value?.id === one.id
+    ? chosen.value.prices
+    : pricesOf(plan.value?.find(({ id }) => id === one.id) ?? one)
 /** The lines move while a price changes: one sees at once where it falls. */
 const lines = computed(() =>
   items.value
     .map((one) => ({
       ...one,
-      prices: one.id === chosen.value?.id ? chosen.value.prices : pricesOf(one),
+      prices: pricesToBe(one),
+      before: pricesOf(one),
     }))
     .sort((a, b) => byPrices(a.prices, b.prices)),
 )
@@ -57,12 +120,13 @@ const inWords = (prices: number[]) =>
     ? prices.map((price, i) => `${bonusName(i, prices).toLowerCase()} ${price}`).join(', ')
     : prices.join()
 
-/** How far a line is from the chosen one, column by column. */
-function gap(prices: number[], i: number): string {
+/** How far a line is from the chosen one, column by column. In a plan, what changes. */
+function gap({ prices, before }: { prices: number[]; before: number[] }, i: number): string {
+  const from = plan.value ? before : chosen.value?.prices
   const price = columns(prices)[i]
-  const other = chosen.value && columns(chosen.value.prices)[i]
-  if (price === undefined || other === undefined || other === null) return ''
-  if (price === other) return '='
+  const other = from && columns(from)[i]
+  if (price === undefined || other === undefined) return ''
+  if (price === other) return plan.value ? '' : '='
   return price > other ? `+${price - other}` : `−${other - price}`
 }
 
@@ -103,16 +167,20 @@ function typePrice(i: number, event: Event) {
   field.value = String(chosen.value?.prices[i] ?? '')
 }
 
-async function save(active: boolean) {
-  if (!item.value || !chosen.value) return
+async function tryTo(act: () => Promise<void>) {
   message.value = ''
   try {
-    await saveItem(store, { ...withPrices(item.value, chosen.value.prices), active })
-    chosen.value = null
+    await act()
   } catch {
     message.value = "Ça n'a pas marché. Vérifie ta connexion, puis réessaie."
   }
 }
+const save = (active: boolean) =>
+  tryTo(async () => {
+    if (!item.value || !chosen.value) return
+    await saveItem(store, { ...withPrices(item.value, chosen.value.prices), active })
+    chosen.value = null
+  })
 </script>
 
 <template>
@@ -134,8 +202,39 @@ async function save(active: boolean) {
         {{ one.name }}
       </button>
     </div>
+    <p v-if="message" class="message" role="alert">{{ message }}</p>
+    <section v-if="shown.kind === 'daily'" class="panel month" aria-label="Le mois">
+      <label class="aim">
+        Viser
+        <input
+          type="number"
+          min="4"
+          max="1000"
+          step="4"
+          aria-label="À viser par mois"
+          :value="target"
+          @change="setTarget"
+        />
+        {{ family.currency }} par mois
+      </label>
+      <p>Pour un enfant qui atteint tous ses objectifs. Ce qu'il fait en plus s'ajoute.</p>
+      <div v-for="{ id, firstName, now, next } in months" :key="id" class="child">
+        <span>{{ firstName }}</span>
+        <span class="gauge" :style="{ '--target': target / gauge }">
+          <i :class="{ over: next > target }" :style="{ '--size': next / gauge }"></i>
+        </span>
+        <strong>{{ now === next ? now : `${now} → ${next}` }}</strong>
+        <small>{{ verdict(next) }}</small>
+      </div>
+      <button v-if="!plan && canBalance" type="button" class="button dark" @click="planMonth">
+        Équilibrer à {{ target }}
+      </button>
+    </section>
     <section class="panel" :aria-label="shown.name">
-      <p>{{ shown.about }} Touche pour voir les écarts.</p>
+      <p>
+        <template v-if="plan">Ce qui change pour chaque tâche.</template>
+        <template v-else>{{ shown.about }} Touche pour voir les écarts.</template>
+      </p>
       <div v-if="shown.kind === 'daily'" class="heads" aria-hidden="true">
         <span>Petit</span><span>Grand</span>
       </div>
@@ -143,14 +242,15 @@ async function save(active: boolean) {
         tag="ul"
         name="line"
         :class="{ goals: shown.kind === 'daily' }"
-        :style="{ '--lines': lines.length }"
+        :style="{ '--lines': lines.length, '--children': months.length }"
       >
-        <li v-for="{ id, name, active, prices } in lines" :key="id">
+        <li v-for="{ id, name, active, prices, before } in lines" :key="id">
           <button
             type="button"
             :class="{ idea: !active }"
             :aria-pressed="id === chosen?.id"
             :aria-label="`${name} : ${inWords(prices)}${active ? '' : ', idée à ajouter'}`"
+            :disabled="plan !== null"
             @click="choose(id, prices, $event.currentTarget)"
           >
             <span class="bar" :style="{ '--size': (prices.at(-1) ?? 0) / highest }">
@@ -159,16 +259,29 @@ async function save(active: boolean) {
               <i v-if="prices.length > 1" :style="{ '--size': (prices[0] ?? 0) / highest }" />
             </span>
             <template v-for="(price, i) in columns(prices)" :key="i">
-              <small>{{ id === chosen?.id ? '' : gap(prices, i) }}</small>
+              <small>{{ id === chosen?.id ? '' : gap({ prices, before }, i) }}</small>
               <strong>{{ price }}</strong>
             </template>
           </button>
         </li>
       </TransitionGroup>
     </section>
+    <section v-if="plan" class="panel chosen" aria-label="Équilibrer">
+      <h2>Équilibrer</h2>
+      <p>
+        Les tâches en plus suivent, dans la même proportion. Tu pourras encore tout changer à la
+        main.
+      </p>
+      <div class="price">
+        <button type="button" class="button" @click="savePlan">Enregistrer</button>
+        <button type="button" class="quiet" @click="plan = null">Annuler</button>
+      </div>
+    </section>
     <section v-if="item && chosen" class="panel chosen" aria-label="Changer le prix">
-      <p v-if="message" class="message" role="alert">{{ message }}</p>
       <h2>{{ item.name }}</h2>
+      <p v-if="item.kind === 'reward'">
+        Environ {{ inEffort(chosen.prices[0] ?? 0, target) }} d'objectifs réussis.
+      </p>
       <div class="price">
         <div
           v-for="({ name, times, price, min, max }, i) in fields"
@@ -256,6 +369,87 @@ section > p:not(.message) {
   font-size: 0.85rem;
 }
 
+/* What the month earns each child */
+.month {
+  gap: 0.35rem;
+}
+
+.aim {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 700;
+}
+
+.aim input,
+.price input {
+  width: 3.6rem;
+  min-height: 2.75rem;
+  border: 3px solid var(--water);
+  border-radius: 1rem;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+  appearance: textfield;
+}
+
+.aim input::-webkit-inner-spin-button,
+.price input::-webkit-inner-spin-button {
+  appearance: none;
+}
+
+.child {
+  display: grid;
+  grid-template-columns: 4.2rem minmax(0, 1fr) auto 5.2rem;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.child > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.child small {
+  color: var(--ink-soft);
+  font-size: inherit;
+}
+
+/* The target is the line across */
+.gauge {
+  position: relative;
+  height: 0.8rem;
+  border-radius: 0.4rem;
+  background: #cfe3e3;
+}
+
+.gauge i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--size) * 100%);
+  border-radius: inherit;
+  background: var(--water);
+  transition: width 0.2s;
+}
+
+.gauge .over {
+  background: var(--coral);
+}
+
+.gauge::after {
+  position: absolute;
+  inset: -0.2rem auto -0.2rem calc(var(--target) * 100% - 1.5px);
+  width: 3px;
+  border-radius: 2px;
+  background: var(--ink);
+  content: '';
+}
+
 /* Above the two prices of a goal */
 .heads {
   display: flex;
@@ -295,6 +489,7 @@ li button {
   border: 0;
   border-radius: 0.4rem;
   background: none;
+  color: inherit;
   font-size: 0.9rem;
   line-height: 1.1;
   text-align: left;
@@ -384,7 +579,7 @@ li small {
 
 /* Two prices: less room for each, and more below to change them */
 .goals {
-  --rest: 22rem;
+  --rest: calc(31rem + var(--children) * 1.7rem);
   --below: 18.5rem;
 }
 
@@ -404,7 +599,8 @@ li small {
 @media (prefers-reduced-motion: reduce) {
   .line-move,
   .bar::before,
-  .bar i {
+  .bar i,
+  .gauge i {
     transition: none;
   }
 }
@@ -446,23 +642,6 @@ li small {
   line-height: 1;
 }
 
-.price input {
-  width: 3.6rem;
-  min-height: 2.75rem;
-  border: 3px solid var(--water);
-  border-radius: 1rem;
-  background: #fff;
-  color: inherit;
-  font: inherit;
-  font-weight: 700;
-  text-align: center;
-  appearance: textfield;
-}
-
-.price input::-webkit-inner-spin-button {
-  appearance: none;
-}
-
 .price .button {
   flex: 1;
 }
@@ -478,7 +657,7 @@ li small {
   }
 
   .goals {
-    --rest: 19.5rem;
+    --rest: calc(28rem + var(--children) * 1.7rem);
   }
 
   .kinds button {

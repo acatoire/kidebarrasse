@@ -8,6 +8,19 @@ export const inEuros = (cents: number): string =>
     minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
   })
 
+/** How long a price takes to earn, for a child who reaches all their goals: in days, then half weeks, then half months. */
+export function inEffort(price: number, monthGoal: number): string {
+  const months = price / monthGoal
+  const days = Math.max(1, Math.round(months * 28))
+  if (days < 7) return days === 1 ? '1 jour' : `${days} jours`
+  const isLong = months >= 1
+  const halves = Math.round((isLong ? months : months * 4) * 2)
+  const whole = Math.floor(halves / 2)
+  const half = halves % 2 === 1
+  if (isLong) return `${whole} mois${half ? ' et demi' : ''}`
+  return `${whole} semaine${whole > 1 ? 's' : ''}${half ? ' et demie' : ''}`
+}
+
 /** 1re, 2e, 3e. */
 export const rank = (n: number): string => (n === 1 ? '1re' : `${n}e`)
 

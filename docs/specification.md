@@ -101,6 +101,11 @@ day or per week.
   price, and the ideas of the base catalogue among them. Touching a line shows how far each other one is from it; its price
   can then be changed, and the line moves to its new place at once. A goal shows its two bonuses, the small one and the
   full one, and both can be changed.
+- **A month of goals has a target**: what a child earns when they reach them all, 40 goBilles unless the family chooses
+  another number. That is 10 a week, a month being four weeks. The page of prices shows the total of each child next to it,
+  while a bonus changes or a goal is added, and can bring all the chores to the target at once: the child who can earn the
+  most with their goals earns exactly that, and the extras follow in the same proportion. A goal that becomes worth 1 keeps
+  its full bonus only. The price of a reward is also given in days, weeks or months of goals.
 - **Changing a price** counts from then on: what was already earned or asked for keeps its price **(proposal)**.
 
 ### Ideas from other families
@@ -228,6 +233,7 @@ Next to them: the goals of the week, what is waiting for an answer, the savings 
 | Simulator | Everyone | Playing with savings and loans, with made-up amounts and rates |
 | Catalogue | Adult | Chores, goals, rewards and prices: pick, change, add |
 | Prices | Adult | All the prices of one kind on one screen, to compare them, change one, or add an idea at the right price |
+| How it works | Anyone, signed in or not (`/infos`) | The whole idea in six pictures, for a child who reads alone. What parents want to know is folded at the end |
 | Settings | Adult | Children, adults, devices, currency, notifications |
 
 ## 9. Look

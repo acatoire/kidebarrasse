@@ -73,13 +73,13 @@ function invent(kind: Kind) {
   const common = { id: crypto.randomUUID(), name: '', active: true }
   const childIds = family.value.children.map(({ id }) => id)
   const steps = [
-    { times: 3, bonus: 4 },
-    { times: 5, bonus: 10 },
+    { times: 3, bonus: 1 },
+    { times: 5, bonus: 2 },
   ]
   editing.value = {
     daily: { ...common, kind: 'daily' as const, childIds, steps, occasions: null },
-    extra: { ...common, kind: 'extra' as const, price: 5 },
-    reward: { ...common, kind: 'reward' as const, price: 10, minutes: null, limit: null },
+    extra: { ...common, kind: 'extra' as const, price: 1 },
+    reward: { ...common, kind: 'reward' as const, price: 5, minutes: null, limit: null },
   }[kind]
 }
 const isNew = computed(() => !items.value.some(({ id }) => id === editing.value?.id))
@@ -195,12 +195,5 @@ small {
   display: block;
   color: var(--ink-soft);
   font-size: 0.95rem;
-}
-
-summary {
-  min-height: 2.75rem;
-  padding-block: 0.6rem;
-  font-weight: 700;
-  cursor: pointer;
 }
 </style>

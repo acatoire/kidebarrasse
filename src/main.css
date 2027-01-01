@@ -218,8 +218,8 @@ legend {
   font-weight: 700;
 }
 
-/* A list to open, in a form */
-form summary {
+/* A list to open */
+summary {
   min-height: 2.75rem;
   padding-block: 0.6rem;
   font-weight: 700;

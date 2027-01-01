@@ -1,0 +1,10 @@
+import { expect, it } from 'vitest'
+
+import { inEffort } from '../words'
+
+it('says how long a price takes to earn', () => {
+  const words = (...prices: number[]) => prices.map((price) => inEffort(price, 40))
+  expect(words(1, 2, 5, 8)).toEqual(['1 jour', '1 jour', '4 jours', '6 jours'])
+  expect(words(10, 15, 20)).toEqual(['1 semaine', '1 semaine et demie', '2 semaines'])
+  expect(words(40, 60, 80, 120)).toEqual(['1 mois', '1 mois et demi', '2 mois', '3 mois'])
+})

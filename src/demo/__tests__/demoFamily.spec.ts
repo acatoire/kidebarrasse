@@ -34,10 +34,10 @@ it('keeps more in the chest than in the flask, whose wishes are the small ones',
 it('tells those who watch, until they stop', async () => {
   const { store, stop, family } = open()
   await store.tick('lou', 'car')
-  expect(available(family(), 'lou')).toBe(28)
+  expect(available(family(), 'lou')).toBe(17)
   stop()
   await store.tick('lou', 'car')
-  expect(available(family(), 'lou')).toBe(28)
+  expect(available(family(), 'lou')).toBe(17)
 })
 
 it('fails when a child asks for too much, or an adult takes too much', async () => {
