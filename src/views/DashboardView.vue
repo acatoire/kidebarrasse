@@ -59,6 +59,7 @@ function open(child: Child) {
     <SeaHeader>
       <div class="title">
         <h1>{{ family.name }}</h1>
+        <SwearButton class="swear" :family="family" bright />
         <div class="day">
           <p>{{ longDay(dayOf(now)) }}</p>
           <WeekDots :day="dayOf(now)" />
@@ -88,10 +89,7 @@ function open(child: Child) {
           <template v-else>On y met ce qu'on vend d'occasion</template>
         </span>
       </RouterLink>
-      <div class="foot">
-        <SwearButton :family="family" />
-        <RouterLink :to="{ name: 'about' }">Comment ça marche ?</RouterLink>
-      </div>
+      <RouterLink class="about" :to="{ name: 'about' }">Comment ça marche ?</RouterLink>
     </div>
     <CodePad
       v-if="asked"
@@ -119,6 +117,21 @@ function open(child: Child) {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem 1.25rem;
+}
+
+/* Its button is at the end of the line, and what it answers under everything */
+.swear {
+  display: contents;
+}
+
+.swear :deep(> button) {
+  order: 1;
+}
+
+.swear :deep(> p) {
+  order: 2;
+  flex-basis: 100%;
+  text-align: right;
 }
 
 .day {
@@ -187,15 +200,7 @@ main > :nth-child(3n + 2) {
   text-decoration: none;
 }
 
-.foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem 1.5rem;
-}
-
-.foot > a {
+.about {
   padding-block: 0.4rem;
 }
 
@@ -250,7 +255,31 @@ main > :nth-child(3n + 2) {
   }
 }
 
+/* Two lines: what one touches or has to answer is on the right */
+@media (width < 60rem) {
+  .title {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .swear :deep(> button) {
+    order: 0;
+  }
+
+  .swear :deep(> p) {
+    grid-column: 1 / -1;
+  }
+}
+
 @media (width < 30rem) {
+  .title {
+    column-gap: 0.5rem;
+  }
+
+  .swear :deep(> button) {
+    padding-inline: 0.75rem;
+  }
+
   .day {
     font-size: 1rem;
   }
