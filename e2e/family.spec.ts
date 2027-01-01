@@ -148,8 +148,19 @@ test('the phone of an adult is told what a child does on the tablet', async ({
   await alix.goto('/')
   await signIn(alix, 'alix')
   await createFamily(alix, 'La maison', ['Lou'])
+
+  // Alix said no before: the page says how to allow them, and sees it at once
+  await alix.evaluate(() => localStorage.setItem('test:refused', 'true'))
+  await go(alix, 'Réglages')
+  await expect(alix.getByText('Cet appareil bloque les notifications')).toBeVisible()
+  await alix.getByRole('link', { name: 'Comment faire ?' }).click()
+  await expect(alix.getByText("à gauche de l'adresse, tout en haut")).toBeVisible()
+  await alix.evaluate(() => {
+    localStorage.removeItem('test:refused')
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
   await alix.getByRole('button', { name: 'Activer sur cet appareil' }).click()
-  await expect(alix.getByRole('region', { name: 'Notifications' })).toHaveCount(0)
+  await expect(alix.getByText('Cet appareil te prévient')).toBeVisible()
   expect(worker.known()).toBe(1)
   await linkTablet(tablet, alix)
 

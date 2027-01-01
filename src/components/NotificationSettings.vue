@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 
-import { pushState, readPushState, turnOff, turnOn } from '@/notifications/push'
+import { pushState, turnOff, turnOn, usePushState } from '@/notifications/push'
 
-/** `offer` only shows what there is to do, until one says no. */
-const { offer = false } = defineProps<{ offer?: boolean }>()
+/** `offer` only shows what there is to do, until one says no. `help` is for the page that explains how. */
+const { offer = false, help = false } = defineProps<{ offer?: boolean; help?: boolean }>()
 
 const DECLINED = 'kidebarrasse:no-notifications'
 const declined = ref(localStorage.getItem(DECLINED) !== null)
@@ -21,7 +22,7 @@ const isShown = computed(() =>
 
 const busy = ref(false)
 const failed = ref(false)
-onMounted(readPushState)
+usePushState()
 
 async function change(act: () => Promise<void>) {
   busy.value = true
@@ -50,8 +51,8 @@ async function change(act: () => Promise<void>) {
       Partager, puis « Sur l'écran d'accueil ». Ouvre-la ensuite depuis cet écran.
     </p>
     <p v-else-if="pushState === 'refused'">
-      Cet appareil refuse les notifications de Kidébarrasse. Autorise-les dans les réglages du
-      navigateur.
+      Cet appareil bloque les notifications de Kidébarrasse. Il faut les autoriser dans ses
+      réglages.
     </p>
     <p v-else>Ce navigateur ne permet pas les notifications.</p>
     <div class="answers">
@@ -74,8 +75,14 @@ async function change(act: () => Promise<void>) {
         Désactiver
       </button>
       <button v-if="offer" type="button" class="outline" @click="decline">Non merci</button>
+      <RouterLink v-if="!help && !offer" class="how" :to="{ name: 'notification-help' }">
+        {{ pushState === 'on' ? 'Rien ne sonne ?' : 'Comment faire ?' }}
+      </RouterLink>
     </div>
-    <p v-if="failed" role="alert">Ça n'a pas marché. Vérifie ta connexion, puis réessaie.</p>
+    <p v-if="failed" role="alert">
+      Ça n'a pas marché. Vérifie ta connexion, puis réessaie.
+      <RouterLink v-if="offer" :to="{ name: 'notification-help' }">Comment faire ?</RouterLink>
+    </p>
   </section>
 </template>
 
@@ -83,6 +90,11 @@ async function change(act: () => Promise<void>) {
 .answers {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.how {
+  padding-block: 0.4rem;
 }
 </style>

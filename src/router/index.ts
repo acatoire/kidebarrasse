@@ -134,6 +134,12 @@ const router = createRouter({
       meta: { title: 'Comment ça marche ?' },
     },
     {
+      path: '/notifications',
+      name: 'notification-help',
+      component: () => import('@/views/NotificationHelpView.vue'),
+      meta: { title: 'Être prévenu' },
+    },
+    {
       path: '/confidentialite',
       name: 'privacy',
       component: () => import('@/views/PrivacyView.vue'),

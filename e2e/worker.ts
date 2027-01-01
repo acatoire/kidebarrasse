@@ -68,7 +68,10 @@ export async function startWorker(origin: string) {
   }
 }
 
-/** Gives a page what a phone has, and a browser driven by a test does not: a way to receive messages. */
+/**
+ * Gives a page what a phone has, and a browser driven by a test does not: a way to receive messages. It refuses them while
+ * `test:refused` is in its storage.
+ */
 export async function bePhone(page: Page): Promise<void> {
   const receiving = await keyPair('ECDH', ['deriveBits'])
   const keys = {
@@ -97,7 +100,9 @@ export async function bePhone(page: Page): Promise<void> {
           ready: Promise.resolve(registration),
         },
       })
-      Object.defineProperty(Notification, 'permission', { get: () => 'default' })
+      Object.defineProperty(Notification, 'permission', {
+        get: () => (localStorage.getItem('test:refused') ? 'denied' : 'default'),
+      })
       Notification.requestPermission = async () => 'granted'
     },
     { endpoint: ENDPOINT, keys },
