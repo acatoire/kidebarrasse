@@ -96,7 +96,8 @@ day or per week.
   does not use, and adds their own chores and rewards.
 - **All the prices on one screen**: the rewards, the goals or the extras, the cheapest first, each with a bar as long as its
   price, and the ideas of the base catalogue among them. Touching a line shows how far each other one is from it; its price
-  can then be changed, and the line moves to its new place at once.
+  can then be changed, and the line moves to its new place at once. A goal shows its two bonuses, the small one and the
+  full one, and both can be changed.
 - **Changing a price** counts from then on: what was already earned or asked for keeps its price **(proposal)**.
 
 ### Ideas from other families

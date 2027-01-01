@@ -237,17 +237,33 @@ it('compares the prices, changes one and adds an idea', async () => {
   expect(line('Soirée pyjama').attributes('aria-label')).toBe('Soirée pyjama : 50')
 })
 
-it('keeps the full bonus of a goal above the small one', async () => {
+it('compares and changes both bonuses of a goal, the full one always above', async () => {
   const { show } = await start()
   const { screen, tap } = await show(import('../PricesView.vue'))
   await tap('Au quotidien')
-  // 4, then 10
-  await screen.get('li [aria-label^="Mettre la table"]').trigger('click')
-  await screen.get('[aria-label="Prix"]').setValue('2')
+  const line = (name: string) => screen.get(`li [aria-label^="${name} : "]`)
+  const numbers = (name: string) =>
+    line(name)
+      .findAll('small, strong')
+      .map((one) => one.text())
+  expect(numbers('Mettre la table')).toEqual(['', '4', '', '10'])
+  await line('Mettre la table').trigger('click')
+  expect(numbers('Vider le lave-vaisselle')).toEqual(['=', '4', '−2', '8'])
+
+  const small = screen.get<HTMLInputElement>('[aria-label="Petit bonus"]')
+  const full = screen.get<HTMLInputElement>('[aria-label="Grand bonus"]')
+  await small.setValue('20')
+  expect(small.element.value).toBe('9')
+  await small.setValue('3')
+  await full.setValue('2')
+  expect(full.element.value).toBe('4')
+  await full.setValue('12')
   await tap('Enregistrer')
-  expect(screen.get('li [aria-label^="Mettre la table"]').text()).toContain('5')
+  expect(line('Mettre la table').attributes('aria-label')).toBe(
+    'Mettre la table : petit bonus 3, grand bonus 12',
+  )
   const { screen: catalogue } = await show(import('../CatalogueView.vue'))
-  expect(catalogue.text()).toContain('3 fois : +4, 5 fois : +5')
+  expect(catalogue.text()).toContain('3 fois : +3, 5 fois : +12')
 })
 
 it('says so when a loan never ends', async () => {

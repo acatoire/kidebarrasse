@@ -4,12 +4,12 @@ import { computed, nextTick, ref, shallowRef } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import SeaHeader from '@/components/SeaHeader.vue'
 import {
-  HIGHEST_PRICE,
+  boundsOf,
+  byPrices,
   itemsOf,
-  lowestPrice,
-  priceOf,
+  pricesOf,
   saveItem,
-  withPrice,
+  withPrices,
   type Kind,
 } from '@/family/items'
 import { useFamily, useStore } from '@/session'
@@ -19,14 +19,14 @@ const family = await useFamily()
 
 const KINDS: { kind: Kind; name: string; about: string }[] = [
   { kind: 'reward', name: 'Récompenses', about: 'Ce que ça coûte.' },
-  { kind: 'daily', name: 'Au quotidien', about: 'Le grand bonus de la semaine.' },
+  { kind: 'daily', name: 'Au quotidien', about: 'Bonus de la semaine.' },
   { kind: 'extra', name: 'En plus', about: 'Ce que ça rapporte à chaque fois.' },
 ]
 const shown = shallowRef(KINDS[0]!)
 const withIdeas = ref(true)
 
-/** The line being looked at, with the price it would have. */
-const chosen = ref<{ id: string; price: number } | null>(null)
+/** The line being looked at, with the prices it would have. */
+const chosen = ref<{ id: string; prices: number[] } | null>(null)
 
 const items = computed(() =>
   itemsOf(family.value).filter(
@@ -39,45 +39,75 @@ const lines = computed(() =>
   items.value
     .map((one) => ({
       ...one,
-      price: one.id === chosen.value?.id ? chosen.value.price : priceOf(one),
+      prices: one.id === chosen.value?.id ? chosen.value.prices : pricesOf(one),
     }))
-    .sort((a, b) => a.price - b.price),
+    .sort((a, b) => byPrices(a.prices, b.prices)),
 )
-const highest = computed(() => Math.max(...lines.value.map(({ price }) => price)))
+const highest = computed(() => Math.max(...lines.value.map(({ prices }) => prices.at(-1) ?? 0)))
 
-/** How far a line is from the chosen one. */
-function gap(price: number): string {
-  const far = price - (chosen.value?.price ?? price)
-  if (far === 0) return '='
-  return far > 0 ? `+${far}` : `−${-far}`
+/** What is written at the end of a line. A goal shows its small bonus too, if it has one. */
+function columns(prices: number[]): (number | undefined)[] {
+  if (shown.value.kind !== 'daily') return prices
+  return [prices.length > 1 ? prices[0] : undefined, prices.at(-1)]
+}
+const bonusName = (i: number, all: number[]) =>
+  i === 0 && all.length > 1 ? 'Petit bonus' : 'Grand bonus'
+const inWords = (prices: number[]) =>
+  shown.value.kind === 'daily'
+    ? prices.map((price, i) => `${bonusName(i, prices).toLowerCase()} ${price}`).join(', ')
+    : prices.join()
+
+/** How far a line is from the chosen one, column by column. */
+function gap(prices: number[], i: number): string {
+  const price = columns(prices)[i]
+  const other = chosen.value && columns(chosen.value.prices)[i]
+  if (price === undefined || other === undefined || other === null) return ''
+  if (price === other) return '='
+  return price > other ? `+${price - other}` : `−${other - price}`
 }
 
 const message = ref('')
-async function choose(id: string, price: number, line: EventTarget | null) {
+async function choose(id: string, prices: number[], line: EventTarget | null) {
   message.value = ''
-  chosen.value = chosen.value?.id === id ? null : { id, price }
+  chosen.value = chosen.value?.id === id ? null : { id, prices: [...prices] }
   // What opens at the bottom may cover it
   await nextTick()
   if (chosen.value && line instanceof HTMLElement) line.scrollIntoView?.({ block: 'nearest' })
 }
 
-function setPrice(price: number) {
-  if (!chosen.value || !item.value || !Number.isFinite(price)) return
-  const least = lowestPrice(item.value)
-  chosen.value.price = Math.min(HIGHEST_PRICE, Math.max(least, Math.round(price)))
+/** One field for each price, with its bounds. */
+const fields = computed(() => {
+  const { prices } = chosen.value ?? { prices: [] }
+  const one = item.value
+  return prices.map((price, i) => ({
+    price,
+    ...boundsOf(prices, i),
+    ...(one?.kind === 'daily'
+      ? { name: bonusName(i, prices), times: one.steps[i]?.times }
+      : { name: 'Prix', times: undefined }),
+  }))
+})
+const changed = computed(
+  () => item.value && pricesOf(item.value).some((price, i) => price !== chosen.value?.prices[i]),
+)
+
+function setPrice(i: number, price: number) {
+  if (!chosen.value || !Number.isFinite(price)) return
+  const { min, max } = boundsOf(chosen.value.prices, i)
+  chosen.value.prices[i] = Math.min(max, Math.max(min, Math.round(price)))
 }
-function typePrice(event: Event) {
+function typePrice(i: number, event: Event) {
   const field = event.target as HTMLInputElement
-  if (field.value) setPrice(Number(field.value))
+  if (field.value) setPrice(i, Number(field.value))
   // What was typed may be out of bounds
-  field.value = String(chosen.value?.price ?? '')
+  field.value = String(chosen.value?.prices[i] ?? '')
 }
 
 async function save(active: boolean) {
   if (!item.value || !chosen.value) return
   message.value = ''
   try {
-    await saveItem(store, { ...withPrice(item.value, chosen.value.price), active })
+    await saveItem(store, { ...withPrices(item.value, chosen.value.prices), active })
     chosen.value = null
   } catch {
     message.value = "Ça n'a pas marché. Vérifie ta connexion, puis réessaie."
@@ -106,21 +136,32 @@ async function save(active: boolean) {
     </div>
     <section class="panel" :aria-label="shown.name">
       <p>{{ shown.about }} Touche pour voir les écarts.</p>
-      <TransitionGroup tag="ul" name="line" :style="{ '--lines': lines.length }">
-        <li v-for="{ id, name, active, price } in lines" :key="id">
+      <div v-if="shown.kind === 'daily'" class="heads" aria-hidden="true">
+        <span>Petit</span><span>Grand</span>
+      </div>
+      <TransitionGroup
+        tag="ul"
+        name="line"
+        :class="{ goals: shown.kind === 'daily' }"
+        :style="{ '--lines': lines.length }"
+      >
+        <li v-for="{ id, name, active, prices } in lines" :key="id">
           <button
             type="button"
             :class="{ idea: !active }"
             :aria-pressed="id === chosen?.id"
-            :aria-label="`${name} : ${price}${active ? '' : ', idée à ajouter'}`"
-            @click="choose(id, price, $event.currentTarget)"
+            :aria-label="`${name} : ${inWords(prices)}${active ? '' : ', idée à ajouter'}`"
+            @click="choose(id, prices, $event.currentTarget)"
           >
-            <span class="bar" :style="{ '--size': price / highest }">
+            <span class="bar" :style="{ '--size': (prices.at(-1) ?? 0) / highest }">
               <AppIcon v-if="!active" name="add" />
               <span>{{ name }}</span>
+              <i v-if="prices.length > 1" :style="{ '--size': (prices[0] ?? 0) / highest }" />
             </span>
-            <small>{{ item && id !== item.id ? gap(price) : '' }}</small>
-            <strong>{{ price }}</strong>
+            <template v-for="(price, i) in columns(prices)" :key="i">
+              <small>{{ id === chosen?.id ? '' : gap(prices, i) }}</small>
+              <strong>{{ price }}</strong>
+            </template>
           </button>
         </li>
       </TransitionGroup>
@@ -129,42 +170,45 @@ async function save(active: boolean) {
       <p v-if="message" class="message" role="alert">{{ message }}</p>
       <h2>{{ item.name }}</h2>
       <div class="price">
-        <button
-          type="button"
-          class="outline"
-          aria-label="Un de moins"
-          :disabled="chosen.price <= lowestPrice(item)"
-          @click="setPrice(chosen.price - 1)"
+        <div
+          v-for="({ name, times, price, min, max }, i) in fields"
+          :key="i"
+          class="step"
+          :class="{ named: times }"
         >
-          −
-        </button>
-        <input
-          type="number"
-          aria-label="Prix"
-          :min="lowestPrice(item)"
-          :max="HIGHEST_PRICE"
-          :value="chosen.price"
-          @change="typePrice"
-        />
-        <button
-          type="button"
-          class="outline"
-          aria-label="Un de plus"
-          :disabled="chosen.price >= HIGHEST_PRICE"
-          @click="setPrice(chosen.price + 1)"
-        >
-          +
-        </button>
+          <span v-if="times">{{ name }}, {{ times }} fois</span>
+          <button
+            type="button"
+            class="outline"
+            :aria-label="`${name} : un de moins`"
+            :disabled="price <= min"
+            @click="setPrice(i, price - 1)"
+          >
+            −
+          </button>
+          <input
+            type="number"
+            :aria-label="name"
+            :min="min"
+            :max="max"
+            :value="price"
+            @change="typePrice(i, $event)"
+          />
+          <button
+            type="button"
+            class="outline"
+            :aria-label="`${name} : un de plus`"
+            :disabled="price >= max"
+            @click="setPrice(i, price + 1)"
+          >
+            +
+          </button>
+        </div>
         <button v-if="!item.active" type="button" class="button" @click="save(true)">
           Ajouter
         </button>
         <template v-else>
-          <button
-            type="button"
-            class="button"
-            :disabled="chosen.price === priceOf(item)"
-            @click="save(true)"
-          >
+          <button type="button" class="button" :disabled="!changed" @click="save(true)">
             Enregistrer
           </button>
           <button type="button" class="quiet" @click="save(false)">Retirer</button>
@@ -212,9 +256,26 @@ section > p:not(.message) {
   font-size: 0.85rem;
 }
 
+/* Above the two prices of a goal */
+.heads {
+  display: flex;
+  justify-content: flex-end;
+  padding-right: 0.4rem;
+  color: var(--ink-soft);
+  font-size: 0.8rem;
+  line-height: 1;
+}
+
+.heads span {
+  width: 3.4rem;
+  text-align: right;
+}
+
 /* All the lines on one screen: they share what the rest of the page leaves, as long as a finger can hit them */
 ul {
   --rest: 21rem;
+  /* What opens at the bottom */
+  --below: 14rem;
 
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -237,7 +298,7 @@ li button {
   font-size: 0.9rem;
   line-height: 1.1;
   text-align: left;
-  scroll-margin-bottom: 14rem;
+  scroll-margin-bottom: var(--below);
 }
 
 li [aria-pressed='true'] {
@@ -280,6 +341,21 @@ li [aria-pressed='true'] {
   background: var(--coral);
 }
 
+/* The part of the small bonus */
+.bar i {
+  position: absolute;
+  bottom: 1px;
+  left: 0;
+  width: calc(var(--size) * 100%);
+  height: 5px;
+  background: var(--ink);
+  transition: width 0.2s;
+}
+
+[aria-pressed='true'] .bar i {
+  background: var(--sand);
+}
+
 .bar span {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -306,13 +382,29 @@ li small {
   color: var(--ink-soft);
 }
 
+/* Two prices: less room for each, and more below to change them */
+.goals {
+  --rest: 22rem;
+  --below: 18.5rem;
+}
+
+.goals strong,
+.goals small {
+  min-width: 1.35rem;
+}
+
+.goals small {
+  font-size: 0.8rem;
+}
+
 .line-move {
   transition: transform 0.2s;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .line-move,
-  .bar::before {
+  .bar::before,
+  .bar i {
     transition: none;
   }
 }
@@ -329,6 +421,21 @@ li small {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+}
+
+/* A goal has two: one under the other, each with its name */
+.step.named {
+  flex: 1 1 100%;
+}
+
+.step span {
+  flex: 1;
 }
 
 .price .outline {
@@ -368,6 +475,10 @@ li small {
 
   ul {
     --rest: 18rem;
+  }
+
+  .goals {
+    --rest: 19.5rem;
   }
 
   .kinds button {
