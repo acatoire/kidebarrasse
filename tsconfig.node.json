@@ -5,7 +5,8 @@
     "vitest.config.*",
     "eslint.config.*",
     "playwright.config.*",
-    "e2e/**/*.ts"
+    "e2e/**/*.ts",
+    "worker/**/*.ts"
   ],
   "compilerOptions": {
     "module": "preserve",

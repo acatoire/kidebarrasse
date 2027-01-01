@@ -1,0 +1,22 @@
+# Cloudflare Worker that sends the notifications of Kidébarrasse. See the README.
+name = "kidebarrasse-push"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+# Served on <name>.<account>.workers.dev; no per-version preview URLs.
+workers_dev = true
+preview_urls = false
+
+[vars]
+# Comma-separated origins allowed to call the Worker (scheme + host, no trailing slash).
+ALLOWED_ORIGINS = "https://kidebarrasse.gobisoft.fr"
+# Its ID is public, not a secret.
+FIREBASE_PROJECT = "kidebarrasse"
+# The push services ask whom to turn to when something goes wrong: that page says it. This repository is public, so
+# there is no address here.
+ADMIN_CONTACT = "https://kidebarrasse.gobisoft.fr/confidentialite"
+
+# The devices of each adult. Without an ID: the first deployment creates it, and the next ones find it by its name.
+[[kv_namespaces]]
+binding = "DEVICES"
+
+# The secret VAPID_PRIVATE_KEY is made and stored by `npm run worker:key`.
