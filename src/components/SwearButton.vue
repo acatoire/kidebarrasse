@@ -5,8 +5,8 @@ import { SWEAR, swearerNamed, swearFlasks } from '@/family/pot'
 import type { Family, Swearer } from '@/family/types'
 import { session, useStore } from '@/session'
 
-/** For the children: someone swore, and it costs them something for the family pot. */
-const { family } = defineProps<{ family: Family }>()
+/** For the children: someone swore, and it costs them something for the family pot. `bright` is seen from afar. */
+const { family, bright = false } = defineProps<{ family: Family; bright?: boolean }>()
 
 const store = useStore()
 const dialog = useTemplateRef('dialog')
@@ -38,7 +38,12 @@ function hearSomeone() {
 
 <template>
   <div class="swear">
-    <button type="button" class="button dark" @click="((message = ''), dialog?.showModal())">
+    <button
+      type="button"
+      class="button"
+      :class="{ dark: !bright }"
+      @click="((message = ''), dialog?.showModal())"
+    >
       <span aria-hidden="true">#@!</span> Un gros mot !
     </button>
     <p aria-live="polite">{{ message }}</p>

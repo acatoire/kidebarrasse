@@ -142,6 +142,21 @@ export const baseWishes: Wish[] = [
   wish('Trottinette', 60),
 ]
 
+/** What an amount of euros is worth, from the smallest to the biggest: for a child who saves without knowing for what. */
+export const chestIdeas: Wish[] = [
+  wish('Manga', 7),
+  wish('BD', 12),
+  wish('Jeu de société', 25),
+  wish('Skateboard', 45),
+  wish('Trottinette', 60),
+  wish('Très grand Lego', 100),
+  wish("Console d'occasion", 150),
+  wish('Vélo', 200),
+  wish('Tablette', 300),
+  wish('Console neuve', 450),
+  wish('Ordinateur', 600),
+]
+
 /** What a new family starts with; the rest is one tap away. */
 const STARTER = new Set([
   'table',

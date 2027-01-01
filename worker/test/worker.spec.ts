@@ -190,8 +190,11 @@ describe('the Worker', () => {
     await call('PUT', '/device', 'alix', device)
     await call('PUT', '/device', 'billie', other)
     expect(await tell('tablet')).toBe(2)
+    // All at once: whichever comes first
+    expect(pushed.sort()).toEqual([device.endpoint, other.endpoint])
+    pushed = []
     expect(await tell('alix', { part: 'requests', id: 'q1' })).toBe(1)
-    expect(pushed).toEqual([device.endpoint, other.endpoint, other.endpoint])
+    expect(pushed).toEqual([other.endpoint])
   })
 
   it('serves the family only, about what is there', async () => {

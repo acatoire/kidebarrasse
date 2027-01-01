@@ -322,9 +322,9 @@ small {
     padding: 0.5rem 0.75rem 1.25rem;
   }
 
-  /* One column: what is set once comes last */
+  /* One column: what is set once comes last. A column that may wrap measures the flask wrong */
   main {
-    flex-direction: column;
+    flex-flow: column nowrap;
   }
 
   .column {

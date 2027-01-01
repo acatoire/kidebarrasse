@@ -55,7 +55,7 @@ const leave = () =>
       <p>Ouvre ta page, et touche ce que tu as fait. Un parent regarde, et dit oui.</p>
       <div class="goal">
         <strong>{{ table.name }}</strong>
-        <GoalDots :done="3" :steps="table.steps" />
+        <GoalDots :done="3" :steps="table.steps" worth />
       </div>
       <p>
         À chaque fois, un rond se remplit. Les gros ronds donnent des goBilles&nbsp;:

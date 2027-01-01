@@ -166,6 +166,20 @@ it('lets a child report, ask, and change their mind', async () => {
   expect(button('Faire son lit').attributes('aria-pressed')).toBe('false')
 })
 
+it('tells a child what each goal gives, and how far it is', async () => {
+  const { session, show } = await start()
+  session.unlock({ id: 'sacha', firstName: 'Sacha', animal: 'octopus', code: '' }, '')
+  const { button } = await show(import('../ChildView.vue'), { childId: 'sacha' })
+  const table = () => button('Mettre ou débarrasser la table')
+  expect(table().get('small').text()).toBe('Encore 1 fois : 3 goBilles')
+  // The second bonus takes the place of the first: it adds the difference
+  expect(table().get('[role="img"]').text()).toBe('+1+2')
+
+  const { tap } = await show(import('../ParentView.vue'))
+  await tap('Mettre ou débarrasser la table')
+  expect(table().get('small').text()).toBe('Bravo ! 3 goBilles de gagnées')
+})
+
 it('lets a child say twice in a day what is done twice a day, and take one back', async () => {
   const { session, show } = await start()
   session.unlock({ id: 'sacha', firstName: 'Sacha', animal: 'octopus', code: '' }, '')

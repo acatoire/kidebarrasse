@@ -146,3 +146,22 @@ them in the bank, for one child, and they are drawn next to the flask of coins.
 | A skateboard | Skateboard | 45 € |
 | A video game | Jeu vidéo | 50 € |
 | A scooter | Trottinette | 60 € |
+
+## What a chest is worth
+
+A child who saves without having chosen for what sees four of these next to their chest: two that they could buy already, and
+the next two. They only give an idea of the prices, which are rounded.
+
+| Idea | In the app | Price |
+|---|---|---|
+| A manga | Manga | 7 € |
+| A comic book | BD | 12 € |
+| A board game | Jeu de société | 25 € |
+| A skateboard | Skateboard | 45 € |
+| A scooter | Trottinette | 60 € |
+| A very big LEGO set | Très grand Lego | 100 € |
+| A second-hand console | Console d'occasion | 150 € |
+| A bicycle | Vélo | 200 € |
+| A tablet | Tablette | 300 € |
+| A new console | Console neuve | 450 € |
+| A computer | Ordinateur | 600 € |

@@ -18,13 +18,14 @@ import {
   timesADay,
   timesDone,
 } from '@/family/rules'
-import type { Report, Reward } from '@/family/types'
+import type { DailyChore, Report, Reward } from '@/family/types'
 import { dayOf, weekOf } from '@/family/week'
 import { monthlyPart, save } from '@/money/forecast'
+import { ideasAround } from '@/money/wishes'
 import { useIdle, useNow } from '@/now'
 import router from '@/router'
 import { session, unlockedChild, useFamily, useStore } from '@/session'
-import { inEuros, inMonths } from '@/words'
+import { inEuros, inMonths, inThisWeek } from '@/words'
 
 const { childId } = defineProps<{ childId: string }>()
 
@@ -61,9 +62,17 @@ const goals = computed(() =>
       said: now,
       most,
       note: waiting.length ? answerNote(now, most) : '',
+      prize: prize(chore),
     }
   }),
 )
+/** What the week gives in the end, and how far that is. */
+function prize(chore: DailyChore): string {
+  const { times, bonus } = chore.steps.at(-1)!
+  const left = times - timesDone(family.value, childId, chore.id, week.value)
+  const amount = `${bonus} ${family.value.currency}`
+  return left > 0 ? `Encore ${left} fois : ${amount}` : `Bravo ! ${amount} de gagnées`
+}
 function answerNote({ length }: Report[], most: number): string {
   if (length > 1) return `${length} fois : un parent va regarder`
   const more = length > 0 && most > 1
@@ -129,6 +138,7 @@ const chest = computed(() => {
     goal && save({ price: goal.price, perMonth, rate, cap, start: savings.value })?.length
   return { goal, rate, perMonth, months }
 })
+const ideas = computed(() => ideasAround(savings.value))
 </script>
 
 <template>
@@ -172,7 +182,15 @@ const chest = computed(() => {
             </template>
             <template v-else>
               <h2>{{ inEuros(savings) }} dans ton coffre</h2>
-              <p>Choisis avec un parent ce que tu veux t'offrir avec.</p>
+              <p>Choisis avec un parent ce que tu veux t'offrir avec. Par exemple :</p>
+              <ul class="ideas">
+                <li v-for="{ name, price, reached } in ideas" :key="name" :class="{ reached }">
+                  <span>{{ name }}</span>
+                  <span class="unseen">{{ reached ? ', tu as assez, ' : ', pas encore, ' }}</span>
+                  <span>{{ inEuros(price) }}</span>
+                </li>
+              </ul>
+              <small>En blanc : tu as déjà assez. Les prix sont à peu près.</small>
             </template>
             <p v-if="chest.perMonth || chest.rate">
               Chaque mois,
@@ -195,7 +213,10 @@ const chest = computed(() => {
         <section class="panel">
           <h2>J'ai fait…</h2>
           <p v-if="paused">Cette semaine est en pause : les objectifs ne comptent pas.</p>
-          <p v-else-if="goals.length">Les gros ronds donnent un bonus.</p>
+          <p v-else-if="goals.length">
+            Les gros ronds donnent des {{ family.currency }}.
+            <strong>{{ inThisWeek(today) }}</strong>
+          </p>
           <!-- Once a day, a second tap takes it back. More often, it says it again: another button takes it back -->
           <div v-for="goal in goals" :key="goal.id" class="goal">
             <button
@@ -206,10 +227,10 @@ const chest = computed(() => {
               @click="toggle(goal.id, goal.most === 1 ? goal.said[0]?.id : undefined)"
             >
               <span
-                ><strong>{{ goal.name }}</strong
-                ><small v-if="goal.note">{{ goal.note }}</small></span
+                ><strong>{{ goal.name }}</strong><small v-if="!paused">{{ goal.prize }}</small
+                ><small v-if="goal.note" class="answer">{{ goal.note }}</small></span
               >
-              <GoalDots class="dots" :done="goal.done" :steps="goal.steps" />
+              <GoalDots class="dots" :done="goal.done" :steps="goal.steps" worth />
             </button>
             <button
               v-if="goal.most > 1 && goal.said.length"
@@ -336,6 +357,31 @@ main {
 
 .chest progress {
   height: 20px;
+}
+
+/* Like the names next to a flask: full once there is enough */
+.ideas {
+  display: grid;
+  gap: 0.35rem;
+  width: 100%;
+  max-width: 24rem;
+}
+
+.ideas li {
+  min-height: 2.1rem;
+  padding: 0.1rem 0.9rem;
+  border: 2px solid var(--wood);
+  border-radius: 1.1rem;
+  font-weight: 700;
+}
+
+.ideas .reached {
+  border-color: #fff;
+  background: #fff;
+}
+
+.chest small {
+  color: inherit;
 }
 
 .wood {
@@ -490,9 +536,31 @@ small {
     gap: 0.45rem;
   }
 
+  /* Its name, then what it gives beside how far it is */
   .goal button:first-child {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.1rem 0.5rem;
     min-height: 2.9rem;
     padding: 0.35rem 0.8rem;
+  }
+
+  .goal button > span:first-child {
+    display: contents;
+  }
+
+  .goal strong,
+  .goal .answer {
+    grid-column: 1 / -1;
+  }
+
+  .goal .answer {
+    order: 1;
+  }
+
+  .ideas li {
+    min-height: 1.9rem;
+    padding: 0 0.7rem;
   }
 
   .extras button {
