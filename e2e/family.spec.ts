@@ -282,7 +282,11 @@ test('pocket money falls on its day, once for two phones', async ({ browser }) =
   await form.getByLabel('Montant').fill('10')
   await form.getByLabel('Dont au coffre').fill('3')
   await form.getByLabel('Rythme').selectOption('week')
-  const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long' })
+  // Of the browser, set in playwright.config.ts: around midnight, GitHub's machines are still the day before
+  const today = new Date().toLocaleDateString('fr-FR', {
+    weekday: 'long',
+    timeZone: 'Europe/Paris',
+  })
   await form.getByLabel('Le jour').selectOption(today)
   await form.getByLabel('Pour acheter quoi').fill('Un vélo')
   await form.getByLabel('Son prix').fill('250')
