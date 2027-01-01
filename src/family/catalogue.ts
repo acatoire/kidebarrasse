@@ -1,4 +1,4 @@
-import type { Chore, DailyChore, Extra, Reward } from './types'
+import type { Chore, DailyChore, Extra, Reward, Wish } from './types'
 
 // The base catalogue, as in docs/catalogue.md: change both together
 
@@ -95,6 +95,13 @@ const REWARDS: Reward[] = [
   reward('bedtime', 'Se coucher 30 minutes plus tard', 8, { limit: { times: 1, per: 'week' } }),
   reward('camping', 'Camper dans le salon', 20),
   reward('sunday', "Choisir l'activité du dimanche", 20, { limit: { times: 1, per: 'week' } }),
+]
+
+/** What a child can want to buy with their euros. Prices in cents. */
+export const baseWishes: Wish[] = [
+  { name: 'Booster de cartes (Pokémon, Magic…)', price: 600 },
+  { name: 'Petit Lego', price: 1500 },
+  { name: 'Grand Lego', price: 3000 },
 ]
 
 /** What a new family starts with; the rest is one tap away. */

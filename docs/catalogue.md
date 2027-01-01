@@ -95,3 +95,14 @@ They earn their price each time.
 | | Going to bed 30 minutes later | Se coucher 30 minutes plus tard | 8 | 1 a week |
 | | Camping in the living room | Camper dans le salon | 20 | |
 | | Choosing Sunday's activity | Choisir l'activité du dimanche | 20 | 1 a week |
+
+## Wishes
+
+What a child can want to buy with their own euros. They are not rewards: goBilles and euros never convert. An adult picks
+them in the bank, for one child, and they are drawn next to the flask of coins.
+
+| Wish | In the app | Price |
+|---|---|---|
+| A booster of cards, of any game | Booster de cartes (Pokémon, Magic…) | 6 € |
+| A small LEGO set | Petit Lego | 15 € |
+| A bigger LEGO set | Grand Lego | 30 € |

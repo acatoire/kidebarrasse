@@ -5,6 +5,7 @@ import ChildTabs from '@/components/ChildTabs.vue'
 import EuroField from '@/components/EuroField.vue'
 import SeaHeader from '@/components/SeaHeader.vue'
 import WishFields from '@/components/WishFields.vue'
+import { baseWishes } from '@/family/catalogue'
 import { balanceOf } from '@/family/rules'
 import type { Amounts, Line, Pocket } from '@/family/types'
 import { dayOf } from '@/family/week'
@@ -234,8 +235,8 @@ const cost = computed(() => {
       </p>
 
       <h2>Ses envies</h2>
-      <p>Elles sont dessinées à côté de la fiole de pièces.</p>
-      <WishFields v-model="form.wishes" />
+      <p>Elles sont dessinées à côté de la fiole de pièces. Touche une idée, ou écris la tienne.</p>
+      <WishFields v-model="form.wishes" :ideas="baseWishes" />
       <button class="button">Enregistrer</button>
     </form>
 
