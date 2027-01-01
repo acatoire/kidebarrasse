@@ -20,6 +20,8 @@ it('opens the made-up family, and leaves its page when it goes away', async () =
   const app = mount(App, { global: { plugins: [router] } })
   await startDemo()
   await vi.waitFor(() => expect(app.get('h1').text()).toBe('3 réponses à donner'))
+  expect(document.title).toBe('Parent · Kidébarrasse')
+  expect(app.get('.unseen').text()).toBe('Parent')
   await leaveDemo()
   await vi.waitFor(() => expect(app.get('h1').text()).toBe('Kidébarrasse'))
   expect(router.currentRoute.value.name).toBe('home')

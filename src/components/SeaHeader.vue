@@ -51,6 +51,17 @@ svg {
   fill: var(--water-top, var(--water));
 }
 
+/* A tablet lying down is not high: the page needs it more than the sky */
+@media (width >= 30rem) and (height < 62rem) {
+  header {
+    padding: 0.7rem 1.25rem 0;
+  }
+
+  svg {
+    height: 1.8rem;
+  }
+}
+
 @media (width < 30rem) {
   header {
     padding: 0.7rem 1rem 0;

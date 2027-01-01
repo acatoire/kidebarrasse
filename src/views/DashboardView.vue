@@ -11,7 +11,7 @@ import WeekDots from '@/components/WeekDots.vue'
 import { potOf } from '@/family/pot'
 import type { Child } from '@/family/types'
 import { dayOf } from '@/family/week'
-import { useNow } from '@/now'
+import { useAwake, useNow } from '@/now'
 import router from '@/router'
 import { lock, session, unlock, useFamily } from '@/session'
 import { inEuros, longDay } from '@/words'
@@ -21,6 +21,12 @@ const family = await useFamily()
 lock()
 
 const now = useNow()
+// A tablet of the house stays on. The phone of a parent sleeps as usual
+if (
+  session.value?.device ||
+  window.matchMedia?.('(pointer: coarse) and (min-width: 48rem)').matches
+)
+  useAwake()
 const pot = computed(() => potOf(family.value))
 const waiting = computed(
   () =>
@@ -71,19 +77,21 @@ function open(child: Child) {
         @open="open(child)"
       />
     </main>
-    <RouterLink class="pot" :to="{ name: 'pot' }">
-      <ChestIcon open />
-      <span>
-        <strong>La cagnotte de la famille : {{ inEuros(pot.amount) }}</strong>
-        <template v-if="pot.next">
-          Encore {{ inEuros(pot.next.price - pot.amount) }} pour : {{ pot.next.name }}
-        </template>
-        <template v-else>On y met ce qu'on vend d'occasion</template>
-      </span>
-    </RouterLink>
-    <div class="foot">
-      <SwearButton :family="family" />
-      <RouterLink :to="{ name: 'about' }">Comment ça marche ?</RouterLink>
+    <div class="bottom">
+      <RouterLink class="pot" :to="{ name: 'pot' }">
+        <ChestIcon open />
+        <span>
+          <strong>La cagnotte de la famille : {{ inEuros(pot.amount) }}</strong>
+          <template v-if="pot.next">
+            Encore {{ inEuros(pot.next.price - pot.amount) }} pour : {{ pot.next.name }}
+          </template>
+          <template v-else>On y met ce qu'on vend d'occasion</template>
+        </span>
+      </RouterLink>
+      <div class="foot">
+        <SwearButton :family="family" />
+        <RouterLink :to="{ name: 'about' }">Comment ça marche ?</RouterLink>
+      </div>
     </div>
     <CodePad
       v-if="asked"
@@ -160,14 +168,22 @@ main > :nth-child(3n + 2) {
   background: var(--water);
 }
 
+.bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem 1rem;
+  padding: 0.5rem 1rem;
+  background: var(--sand);
+  color: var(--wood);
+}
+
 .pot {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 1rem;
-  padding: 0.7rem 1.5rem;
-  background: var(--sand);
-  color: var(--wood);
   text-decoration: none;
 }
 
@@ -177,14 +193,15 @@ main > :nth-child(3n + 2) {
   align-items: center;
   justify-content: center;
   gap: 0.5rem 1.5rem;
-  padding: 0 1rem 0.7rem;
-  background: var(--sand);
-  color: var(--wood);
+}
+
+.foot > a {
+  padding-block: 0.4rem;
 }
 
 .pot svg {
   flex: none;
-  width: 4.5rem;
+  width: 3.6rem;
 }
 
 .pot strong {
@@ -193,6 +210,44 @@ main > :nth-child(3n + 2) {
   font-size: 1.5rem;
   font-weight: 400;
   line-height: 1.15;
+}
+
+/* On a tablet, the children need the room */
+@media (30rem <= width < 75rem), (width >= 30rem) and (height < 62rem) {
+  .title {
+    gap: 0.25rem 1rem;
+  }
+
+  h1 {
+    font-size: 1.9rem;
+  }
+
+  .day {
+    gap: 0.1rem;
+    font-size: 1.05rem;
+  }
+
+  .waiting {
+    padding: 0.2rem 0.8rem 0.2rem 0.25rem;
+    font-size: 0.95rem;
+  }
+
+  .waiting b {
+    width: 1.7rem;
+    height: 1.7rem;
+  }
+
+  .bottom {
+    padding-block: 0.3rem;
+  }
+
+  .pot svg {
+    width: 3rem;
+  }
+
+  .pot strong {
+    font-size: 1.25rem;
+  }
 }
 
 @media (width < 30rem) {
@@ -208,10 +263,6 @@ main > :nth-child(3n + 2) {
   .waiting b {
     width: 1.6rem;
     height: 1.6rem;
-  }
-
-  .pot {
-    padding: 0.5rem 0.75rem;
   }
 
   .pot svg {

@@ -13,6 +13,7 @@ const isOver = computed(
 </script>
 
 <template>
+  <p class="unseen" aria-live="polite">{{ route.meta.title }}</p>
   <FamilyBar />
   <RouterView v-if="!isOver" v-slot="{ Component }">
     <Suspense>

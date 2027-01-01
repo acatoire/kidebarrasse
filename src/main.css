@@ -2,7 +2,7 @@
 :root {
   --sky: #ddf1f0;
   --foam: #f6fbf9;
-  --shallow: #176f88;
+  --shallow: #166c85;
   --water: #12627a;
   --deep: #0d5069;
   --abyss: #083a52;
@@ -59,9 +59,21 @@ button {
   cursor: pointer;
 }
 
-:focus-visible {
-  outline: 4px solid #f2b632;
-  outline-offset: 2px;
+/* Yellow for the dark of the sea, ink for what is light: one of the two always shows */
+:focus-visible,
+label:has(> :focus-visible[type='radio']) {
+  outline: 3px solid #f2b632;
+  box-shadow: 0 0 0 6px var(--ink);
+}
+
+/* Said aloud, not shown */
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .button {

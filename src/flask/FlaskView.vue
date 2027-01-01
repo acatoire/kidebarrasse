@@ -43,49 +43,56 @@ const labels = computed(() => {
 
 <template>
   <div class="flask">
-    <p>
-      <strong>{{ Math.floor(amount).toLocaleString('fr-FR') }}</strong>
-      {{ unit }}
-      <small v-if="content === 'coins'">
-        1 pièce = {{ value < 1 ? `${Math.round(value * 100)} c` : `${value} €` }}
-      </small>
-      <small v-else-if="value > 1">1 bille = {{ value }}</small>
-    </p>
-    <div class="glass" aria-hidden="true">
-      <div class="cork"></div>
-      <div class="neck"></div>
-      <div class="body" :style="{ '--width': `${pile.width}px`, '--row': `${pile.row}px` }">
-        <span
-          v-for="({ look, left, bottom }, i) in pieces"
-          :key="i"
-          :class="[content, `look-${look}`]"
-          :style="{ left, bottom }"
-        ></span>
+    <div class="inside">
+      <p>
+        <strong>{{ Math.floor(amount).toLocaleString('fr-FR') }}</strong>
+        {{ unit }}
+        <small v-if="content === 'coins'">
+          1 pièce = {{ value < 1 ? `${Math.round(value * 100)} c` : `${value} €` }}
+        </small>
+        <small v-else-if="value > 1">1 bille = {{ value }}</small>
+      </p>
+      <div class="glass" aria-hidden="true">
+        <div class="cork"></div>
+        <div class="neck"></div>
+        <div class="body" :style="{ '--width': `${pile.width}px`, '--row': `${pile.row}px` }">
+          <span
+            v-for="({ look, left, bottom }, i) in pieces"
+            :key="i"
+            :class="[content, `look-${look}`]"
+            :style="{ left, bottom }"
+          ></span>
+        </div>
       </div>
+      <ul>
+        <li
+          v-for="{ name, price, reached, bottom } in labels"
+          :key="name"
+          :class="{ reached }"
+          :style="{ bottom }"
+        >
+          <span>{{ name }}</span>
+          <span>{{ price }}<template v-if="content === 'coins'"> €</template></span>
+        </li>
+      </ul>
     </div>
-    <ul>
-      <li
-        v-for="{ name, price, reached, bottom } in labels"
-        :key="name"
-        :class="{ reached }"
-        :style="{ bottom }"
-      >
-        <span>{{ name }}</span>
-        <span>{{ price }}<template v-if="content === 'coins'"> €</template></span>
-      </li>
-    </ul>
   </div>
 </template>
 
 <style scoped>
+/* It looks at its own width: it may be one of two on a phone, or alone on a page */
 .flask {
-  display: flex;
   /* On the shared screen, both share the band with the rest */
   flex: 3 1 330px;
+  container-type: inline-size;
   min-width: 0;
+  color: #fff;
+}
+
+.inside {
+  display: flex;
   align-items: center;
   gap: 0.75rem;
-  color: #fff;
 }
 
 p {
@@ -278,10 +285,9 @@ li.reached::before {
   background: var(--foam);
 }
 
-/* On a phone, both flasks side by side: the amount above, the glass and its names smaller */
-@media (width < 30rem) {
-  .flask {
-    flex: 1 1 9rem;
+/* Narrow: the amount goes above, for the names to have room */
+@container (width < 23rem) {
+  .inside {
     flex-wrap: wrap;
     gap: 0.35rem 0.25rem;
     align-content: start;
@@ -292,7 +298,6 @@ li.reached::before {
     flex-wrap: wrap;
     align-items: baseline;
     width: 100%;
-    min-height: 3.2rem;
     column-gap: 0.35rem;
     align-content: start;
     text-align: left;
@@ -303,8 +308,21 @@ li.reached::before {
   }
 
   small {
-    flex-basis: 100%;
+    margin-left: 0.4rem;
     font-size: 0.8rem;
+  }
+}
+
+/* Smaller where the page says so: many children on a low screen */
+.glass,
+ul {
+  zoom: var(--flask-zoom, 1);
+}
+
+/* On a phone, the glass and its names are smaller too */
+@media (width < 30rem) {
+  .flask {
+    flex: 1 1 9rem;
   }
 
   .glass,
@@ -312,11 +330,21 @@ li.reached::before {
     zoom: 0.75;
   }
 
+  /* Two side by side stay level, with or without the worth of a coin */
+  p {
+    min-height: 3.2rem;
+  }
+
+  small {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+
   li {
     left: 5px;
     gap: 3px;
     padding: 0 5px;
-    font-size: 15.5px;
+    font-size: 16px;
     letter-spacing: -0.01em;
   }
 
