@@ -7,7 +7,7 @@ beforeEach(() => {
   vi.resetModules()
   localStorage.clear()
   // Not in jsdom
-  window.scrollTo = vi.fn<typeof window.scrollTo>()
+  vi.stubGlobal('scrollTo', () => {})
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true
   }
