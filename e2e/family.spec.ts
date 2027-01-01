@@ -259,6 +259,13 @@ test('anyone can try a made-up family, and nothing is kept nor sent', async ({ p
   await expect(flask(page, 'Lou', 'goBilles')).toHaveText('17')
   expect(sent).toEqual([])
   expect(await page.evaluate(() => localStorage.length)).toBe(0)
+  // Down the bank, one still knows whose money it is; another page opens at its top
+  await page.setViewportSize({ width: 412, height: 839 })
+  await go(page, 'Banque')
+  await page.getByRole('heading', { name: 'Historique' }).scrollIntoViewIfNeeded()
+  await expect(page.getByRole('group', { name: 'Enfant' })).toBeInViewport()
+  await go(page, 'Catalogue')
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
   // Opened again, it starts from the beginning
   await page.goto('/essai')
   await expect(page.getByRole('heading', { name: '3 réponses à donner' })).toBeVisible()

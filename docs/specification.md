@@ -235,7 +235,7 @@ Next to them: the goals of the week, what is waiting for an answer, the savings 
 | Home | Adult | What is waiting, and ticking a chore in two taps |
 | Child's page | Everyone | The dashboard of one child, with "I did it" and "I would like…" |
 | Child mode | Child, on a parent's phone | The child's page, without settings or confirmation. Leaving it asks for a code that the adult chooses when lending the phone |
-| Bank | Adult | Pocket money, other lines, savings and their rate, history |
+| Bank | Adult | Pocket money, other lines, savings and their rate, history. The child on screen stays written at the top |
 | Simulator | Everyone | Playing with savings and loans, with made-up amounts and rates |
 | Catalogue | Adult | Chores, goals, rewards and prices: pick, change, add |
 | Prices | Adult | All the prices of one kind on one screen, to compare them, change one, or add an idea at the right price |
