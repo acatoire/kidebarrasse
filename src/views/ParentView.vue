@@ -102,6 +102,17 @@ async function tryTo(act: () => Promise<void>, done = '') {
     message.value = "Ça n'a pas marché. Vérifie ta connexion, puis réessaie."
   }
 }
+// ── One more, one less
+
+/** Quick taps count one after the other. */
+let last: Promise<void> = Promise.resolve()
+function adjust(goBilles: 1 | -1) {
+  const childId = chosen.value
+  trouble.value = ''
+  const done = `${goBilles > 0 ? '+' : '−'}1 ${family.value.currency} pour ${nameOf(childId)}.`
+  last = last.then(() => tryTo(() => store.move(childId, { goBilles }, 'À la main'), done))
+}
+
 // ── When it goes wrong
 
 const TROUBLES = ['Bêtise', 'Crise', 'Mauvaise note']
@@ -179,6 +190,11 @@ function lendWith(code: string) {
     <section aria-labelledby="tick">
       <h2 id="tick">Je coche moi-même</h2>
       <ChildTabs v-model="chosen" :children="family.children" />
+      <div class="byhand" role="group" :aria-label="`${family.currency} de ${nameOf(chosen)}`">
+        <span><strong>{{ left }}</strong> {{ family.currency }}</span>
+        <button type="button" class="outline" :disabled="left < 1" @click="adjust(-1)">−1</button>
+        <button type="button" class="outline" @click="adjust(1)">+1</button>
+      </div>
       <div class="chores">
         <button v-for="chore in chores" :key="chore.id" type="button" @click="tick(chore)">
           {{ chore.name }}
@@ -331,6 +347,32 @@ h3 {
 .troubles [aria-pressed='true'] {
   background: #fde6df;
   font-weight: 700;
+}
+
+.byhand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.byhand span {
+  flex: 1;
+}
+
+.byhand strong {
+  font-family: var(--title-font);
+  font-size: 1.6rem;
+  font-weight: 400;
+}
+
+.byhand button {
+  min-width: 3.5rem;
+  padding-inline: 0.5rem;
+}
+
+.byhand button:disabled {
+  color: inherit;
+  opacity: 0.4;
 }
 
 .amounts {

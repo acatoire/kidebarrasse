@@ -169,8 +169,18 @@ test('a tablet without an account shows the family, reports and asks', async ({ 
   // Trouble costs goBilles
   await alix.getByRole('button', { name: 'Lou', exact: true }).click()
   await alix.getByRole('button', { name: 'Bêtise' }).click()
-  await alix.getByRole('button', { name: '−1' }).click()
+  await alix
+    .getByRole('group', { name: 'Combien enlever' })
+    .getByRole('button', { name: '−1' })
+    .click()
   await expect(flask(tablet, 'Lou', 'goBilles')).toHaveText('2')
+
+  // By hand, three quick taps count three times
+  const plus = alix.getByRole('button', { name: '+1' })
+  await plus.click()
+  await plus.click()
+  await plus.click()
+  await expect(flask(tablet, 'Lou', 'goBilles')).toHaveText('5')
 
   // Taken out, it shows nothing more
   await go(alix, 'Réglages')

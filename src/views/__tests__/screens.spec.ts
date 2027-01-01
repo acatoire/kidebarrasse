@@ -347,6 +347,29 @@ it('gives a swear flask to someone new, once an adult confirms', async () => {
   expect(shared.get('.pot strong').text()).toContain('88')
 })
 
+it('adds or takes one goBille by hand, as fast as one taps', async () => {
+  const { show } = await start()
+  const { goBilles } = await dashboard(show)
+  const { screen, button, tap } = await show(import('../ParentView.vue'))
+  const total = () => screen.get('.byhand strong').text()
+  expect(total()).toBe('34')
+  for (let i = 0; i < 3; i++) void button('+1').trigger('click')
+  await flushPromises()
+  expect(total()).toBe('37')
+  expect(goBilles('Sacha')).toBe(37)
+  await tap('−1')
+  expect(goBilles('Sacha')).toBe(36)
+  expect(screen.text()).toContain('−1 goBilles pour Sacha.')
+
+  // Never below zero
+  await tap('Lou')
+  for (let i = 0; i < 13; i++) await tap('−1')
+  expect(total()).toBe('0')
+  expect(button('−1').attributes('disabled')).toBeDefined()
+  const { screen: bank } = await show(import('../BankView.vue'))
+  expect(bank.text()).toContain('À la main')
+})
+
 it('takes goBilles away when it goes wrong, never more than what is free', async () => {
   const { show } = await start()
   const { goBilles } = await dashboard(show)
