@@ -228,6 +228,11 @@ For each child, two flasks side by side:
   seen from the edge, so that the flask can go up to 500 €: a PlayStation, a Switch, a Steam Deck.
 
 Next to them: the goals of the week, what is waiting for an answer, the savings chest, and the timer when one is running.
+The button for a swear word is at the top, next to the name of the family.
+
+On the page of a child, each goal says how many times are left and what the week gives in the end, each bonus is written in
+its circle, and the page says until when the week counts. A chest without a goal shows what it could buy already, and what
+comes next.
 
 Under the date, seven bubbles show how far the week is, since the goals start again on Monday. Wednesday, Saturday and
 Sunday are special to a child: they have a starfish, a boat and the sun instead of a letter.

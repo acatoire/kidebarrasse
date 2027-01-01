@@ -1,4 +1,5 @@
 import type { Animal, Day } from '@/family/types'
+import { weekdayOf } from '@/family/week'
 
 /** An amount in cents, without decimals when there is nothing to say: 5 €, 5,85 €. */
 export const inEuros = (cents: number): string =>
@@ -41,6 +42,13 @@ export const ANIMAL_NAMES: Record<Animal, string> = {
   turtle: 'Tortue',
   fish: 'Poisson',
   starfish: 'Étoile',
+}
+
+/** How long the goals of this week still count: they start again on Monday. */
+export function inThisWeek(day: Day): string {
+  const left = 7 - weekdayOf(day)
+  if (left === 1) return "C'est le dernier jour : demain, on recommence !"
+  return `Tu as jusqu'à dimanche soir : encore ${left} jours avec aujourd'hui.`
 }
 
 /** How long to wait, in words. */
