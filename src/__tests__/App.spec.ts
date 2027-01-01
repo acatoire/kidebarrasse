@@ -5,6 +5,9 @@ import App from '../App.vue'
 import router from '../router'
 import { leaveDemo, startDemo } from '../session'
 
+// Not in jsdom
+vi.stubGlobal('scrollTo', () => {})
+
 it('opens on the home page', async () => {
   await router.push('/')
   const app = mount(App, { global: { plugins: [router] } })
