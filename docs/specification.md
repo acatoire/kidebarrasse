@@ -58,6 +58,9 @@ screen: if it takes longer, the app will not last a month.
 
 An adult who ticks a chore directly has nothing to confirm.
 
+A child can say once a day that a daily chore is done, and twice when the week has two occasions a day, like the table:
+they set it, then clear it. What they said yesterday and nobody answered yet does not keep them from saying it today.
+
 **(proposal)**
 
 - A chore counts for the day it was done, not the day it was confirmed: a busy parent does not make a child lose their
@@ -126,6 +129,8 @@ the child.
   cash each month writes it down, and the balance goes back to zero.
 - **Savings**: the child chooses something to save for, with its price, and puts part of the balance aside in a chest. An
   adult opens the chest when the goal is reached, or before if the child changes their mind **(proposal)**.
+- **Up to three wishes** per child are drawn next to the flask of coins, with their price in euros. The adult types them,
+  or takes a ready-made one from [the base catalogue](catalogue.md#wishes).
 - The balance never goes below zero **(proposal)**.
 
 ### The family pot

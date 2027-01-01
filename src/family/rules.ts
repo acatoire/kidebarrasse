@@ -88,6 +88,9 @@ export const goalsOf = ({ chores }: Family, childId: string): DailyChore[] =>
       chore.kind === 'daily' && chore.active && chore.childIds.includes(childId),
   )
 
+/** How many times a day a child can say that a goal was done: twice when the week has two occasions a day. */
+export const timesADay = ({ occasions }: DailyChore): number => Math.ceil((occasions ?? 7) / 7)
+
 export const goalId = (childId: string, choreId: string, week: Day) =>
   `goal:${childId}:${choreId}:${week}`
 

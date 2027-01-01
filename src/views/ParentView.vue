@@ -18,11 +18,14 @@ const family = await useFamily()
 const nameOf = (childId: string) =>
   family.value.children.find(({ id }) => id === childId)?.firstName ?? ''
 
-/** What a "yes" would do. */
-function effect({ childId, day }: Report, chore: Chore): string {
+/** What a "yes" would do, once what was said before is accepted too. */
+function effect({ childId, day }: Report, chore: Chore, before: Report[]): string {
   const when = day === dayOf(new Date()) ? '' : `, ${weekday(day)}`
   if (chore.kind === 'extra') return `+${chore.price} ${family.value.currency}${when}`
-  const next = timesDone(family.value, childId, chore.id, weekOf(day)) + 1
+  const first = before.filter(
+    (one) => one.childId === childId && one.choreId === chore.id && weekOf(one.day) === weekOf(day),
+  ).length
+  const next = timesDone(family.value, childId, chore.id, weekOf(day)) + first + 1
   return `${rank(next)} fois sur ${chore.steps.at(-1)?.times}${when}`
 }
 
@@ -34,7 +37,7 @@ const waiting = computed(() => {
   return [
     ...reports
       .filter(({ status }) => status === 'waiting')
-      .flatMap((report) => {
+      .flatMap((report, i, all) => {
         const chore = chores.find(({ id }) => id === report.choreId)
         return chore
           ? [
@@ -42,7 +45,7 @@ const waiting = computed(() => {
                 id: report.id,
                 who: nameOf(report.childId),
                 what: chore.name,
-                note: effect(report, chore),
+                note: effect(report, chore, all.slice(0, i)),
               },
             ]
           : []
