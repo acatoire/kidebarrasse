@@ -5,6 +5,7 @@ import ChildTabs from '@/components/ChildTabs.vue'
 import EuroField from '@/components/EuroField.vue'
 import SeaHeader from '@/components/SeaHeader.vue'
 import WishFields from '@/components/WishFields.vue'
+import { baseWishes } from '@/family/catalogue'
 import { balanceOf } from '@/family/rules'
 import type { Amounts, Line, Pocket } from '@/family/types'
 import { dayOf } from '@/family/week'
@@ -61,7 +62,7 @@ const KINDS: Record<
   Kind,
   { name: string; reason: string; moves: (n: number) => Partial<Amounts> }
 > = {
-  gift: { name: 'Cadeau, argent reçu', reason: 'Cadeau', moves: (euros) => ({ euros }) },
+  gift: { name: 'Argent reçu', reason: 'Cadeau', moves: (euros) => ({ euros }) },
   purchase: { name: 'Achat', reason: 'Achat', moves: (n) => ({ euros: -n }) },
   cash: { name: 'Donné en liquide', reason: 'Donné en liquide', moves: (n) => ({ euros: -n }) },
   in: {
@@ -170,19 +171,21 @@ const cost = computed(() => {
 
     <form class="panel" @submit.prevent="addByHand">
       <h2>Ajouter ou enlever</h2>
-      <label class="field">
-        Quoi
-        <select v-model="byHand.kind">
-          <option v-for="({ name }, kind) in KINDS" :key="kind" :value="kind">
-            {{ name }}{{ kind === 'more' || kind === 'less' ? ` ${family.currency}` : '' }}
-          </option>
-        </select>
-      </label>
-      <label v-if="isMarbles" class="field">
-        Combien
-        <input v-model.number="byHand.marbles" type="number" min="0" max="1000" />
-      </label>
-      <EuroField v-else v-model="byHand.cents" label="Combien" />
+      <div class="pair words">
+        <label class="field">
+          Quoi
+          <select v-model="byHand.kind">
+            <option v-for="({ name }, kind) in KINDS" :key="kind" :value="kind">
+              {{ name }}{{ kind === 'more' || kind === 'less' ? ` ${family.currency}` : '' }}
+            </option>
+          </select>
+        </label>
+        <label v-if="isMarbles" class="field">
+          Combien
+          <input v-model.number="byHand.marbles" type="number" min="0" max="1000" />
+        </label>
+        <EuroField v-else v-model="byHand.cents" label="Combien" />
+      </div>
       <label class="field">
         Un mot (facultatif)
         <input v-model="byHand.reason" maxlength="60" placeholder="Anniversaire, une BD…" />
@@ -193,49 +196,54 @@ const cost = computed(() => {
     <form class="panel" @submit.prevent="savePocket">
       <h2>Argent de poche</h2>
       <p v-if="next">Prochain versement : {{ longDay(next) }}.</p>
-      <EuroField v-model="form.amount" label="Montant" />
-      <label class="field">
-        Rythme
-        <select v-model="form.pace">
-          <option value="month">Tous les mois</option>
-          <option value="week">Toutes les semaines</option>
-        </select>
-      </label>
-      <label v-if="form.pace === 'month'" class="field">
-        Le jour du mois
-        <input v-model.number="form.payDay" type="number" min="1" max="31" required />
-      </label>
-      <label v-else class="field">
-        Le jour de la semaine
-        <select v-model.number="form.weekday">
-          <option v-for="(name, i) in WEEKDAYS" :key="name" :value="i">{{ name }}</option>
-        </select>
-      </label>
-      <EuroField v-model="form.toChest" label="Dont, directement au coffre" />
+      <div class="pair">
+        <EuroField v-model="form.amount" label="Montant" />
+        <label class="field">
+          Rythme
+          <select v-model="form.pace">
+            <option value="month">Tous les mois</option>
+            <option value="week">Toutes les semaines</option>
+          </select>
+        </label>
+        <label v-if="form.pace === 'month'" class="field">
+          Le jour
+          <input v-model.number="form.payDay" type="number" min="1" max="31" required />
+        </label>
+        <label v-else class="field">
+          Le jour
+          <select v-model.number="form.weekday">
+            <option v-for="(name, i) in WEEKDAYS" :key="name" :value="i">{{ name }}</option>
+          </select>
+        </label>
+        <EuroField v-model="form.toChest" label="Dont au coffre" />
+      </div>
 
       <h2>Le coffre</h2>
-      <label class="field">
-        Pour acheter quoi
-        <input v-model="form.goal.name" maxlength="40" placeholder="Un vélo" />
-      </label>
-      <EuroField v-model="form.goal.price" label="Son prix" />
-      <label class="field">
-        Intérêts par mois, en %
-        <input v-model.number="form.rate" type="number" min="0" max="10" step="0.5" required />
-        <small>
-          C'est toi qui les paies. Une vraie banque donne beaucoup moins, et compte à l'année :
-          dis-le aux enfants.
-        </small>
-      </label>
-      <EuroField v-model="form.cap" label="Au plus, par mois" />
-      <p v-if="form.rate > 0">
-        Avec ce qu'il y a dans le coffre, ça te coûte {{ inEuros(cost.now) }} par mois, et jamais
-        plus de {{ inEuros(cost.most) }}.
-      </p>
+      <div class="pair">
+        <label class="field">
+          Pour acheter quoi
+          <input v-model="form.goal.name" maxlength="40" placeholder="Un vélo" />
+        </label>
+        <EuroField v-model="form.goal.price" label="Son prix" />
+        <label class="field">
+          Intérêts par mois
+          <span
+            ><input v-model.number="form.rate" type="number" min="0" max="10" step="0.5" required />
+            %</span
+          >
+        </label>
+        <EuroField v-model="form.cap" label="Au plus, par mois" />
+      </div>
+      <small>
+        C'est toi qui les paies<template v-if="form.rate > 0"
+          >&nbsp;: {{ inEuros(cost.now) }} par mois avec ce qu'il y a dans le coffre, et jamais plus
+          de {{ inEuros(cost.most) }}</template
+        >. Une vraie banque donne beaucoup moins, et compte à l'année : dis-le aux enfants.
+      </small>
 
       <h2>Ses envies</h2>
       <p>Elles sont dessinées à côté de la fiole de pièces.</p>
-      <WishFields v-model="form.wishes" />
+      <WishFields v-model="form.wishes" :ideas="baseWishes" />
       <button class="button">Enregistrer</button>
     </form>
 
@@ -271,6 +279,25 @@ dd {
   margin: 0;
   font-family: var(--title-font);
   font-size: 1.6rem;
+}
+
+/* Two short fields side by side, level even when a label takes two lines */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 0.6rem 0.75rem;
+}
+
+/* Words, then a number */
+.words {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+
+.field span {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 form h2:not(:first-child) {

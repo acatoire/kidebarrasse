@@ -2,14 +2,23 @@
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 
+import AppIcon from '@/components/AppIcon.vue'
 import ChestIcon from '@/components/ChestIcon.vue'
 import ChildFlasks from '@/components/ChildFlasks.vue'
 import GoalDots from '@/components/GoalDots.vue'
 import SeaAnimal from '@/components/SeaAnimal.vue'
 import SeaHeader from '@/components/SeaHeader.vue'
 import TimerBadge from '@/components/TimerBadge.vue'
-import { available, balanceOf, goalsOf, isPaused, obstacle, timesDone } from '@/family/rules'
-import type { Reward } from '@/family/types'
+import {
+  available,
+  balanceOf,
+  goalsOf,
+  isPaused,
+  obstacle,
+  timesADay,
+  timesDone,
+} from '@/family/rules'
+import type { Report, Reward } from '@/family/types'
 import { dayOf, weekOf } from '@/family/week'
 import { monthlyPart, save } from '@/money/forecast'
 import { useIdle, useNow } from '@/now'
@@ -34,26 +43,39 @@ const today = computed(() => dayOf(now.value))
 const week = computed(() => weekOf(today.value))
 const paused = computed(() => isPaused(family.value, childId, week.value))
 
-/** What this child said and no adult answered yet, by chore. */
-const said = computed(
-  () =>
-    new Map(
-      family.value.reports
-        .filter((report) => report.childId === childId && report.status === 'waiting')
-        .map(({ choreId, id }) => [choreId, id]),
-    ),
+/** What this child said and no adult answered yet. */
+const said = computed(() =>
+  family.value.reports.filter(
+    (report) => report.childId === childId && report.status === 'waiting',
+  ),
 )
 const goals = computed(() =>
-  goalsOf(family.value, childId).map((chore) => ({
-    ...chore,
-    done: timesDone(family.value, childId, chore.id, week.value),
-    waiting: said.value.get(chore.id),
-  })),
+  goalsOf(family.value, childId).map((chore) => {
+    const waiting = said.value.filter(({ choreId }) => choreId === chore.id)
+    // What was said yesterday does not keep from saying it again today
+    const now = waiting.filter(({ day }) => day === today.value)
+    const most = timesADay(chore)
+    return {
+      ...chore,
+      done: timesDone(family.value, childId, chore.id, week.value),
+      said: now,
+      most,
+      note: waiting.length ? answerNote(now, most) : '',
+    }
+  }),
 )
+function answerNote({ length }: Report[], most: number): string {
+  if (length > 1) return `${length} fois : un parent va regarder`
+  const more = length > 0 && most > 1
+  return `Un parent va regarder${more ? '. Encore ? Touche !' : ''}`
+}
 const extras = computed(() =>
   family.value.chores
     .flatMap((chore) => (chore.kind === 'extra' && chore.active ? [chore] : []))
-    .map((chore) => ({ ...chore, waiting: said.value.get(chore.id) }))
+    .map((chore) => ({
+      ...chore,
+      waiting: said.value.find(({ choreId }) => choreId === chore.id)?.id,
+    }))
     .sort((a, b) => a.price - b.price),
 )
 
@@ -174,19 +196,32 @@ const chest = computed(() => {
           <h2>J'ai fait…</h2>
           <p v-if="paused">Cette semaine est en pause : les objectifs ne comptent pas.</p>
           <p v-else-if="goals.length">Les gros ronds donnent un bonus.</p>
-          <button
-            v-for="{ id, name, done, steps, waiting } in goals"
-            :key="id"
-            type="button"
-            class="goal"
-            :aria-pressed="Boolean(waiting)"
-            @click="toggle(id, waiting)"
-          >
-            <span
-              ><strong>{{ name }}</strong><small v-if="waiting">Un parent va regarder</small></span
+          <!-- Once a day, a second tap takes it back. More often, it says it again: another button takes it back -->
+          <div v-for="goal in goals" :key="goal.id" class="goal">
+            <button
+              type="button"
+              :class="{ said: goal.said.length }"
+              :aria-pressed="goal.most === 1 ? goal.said.length > 0 : undefined"
+              :disabled="goal.most > 1 && goal.said.length >= goal.most"
+              @click="toggle(goal.id, goal.most === 1 ? goal.said[0]?.id : undefined)"
             >
-            <GoalDots class="dots" :done="done" :steps="steps" />
-          </button>
+              <span
+                ><strong>{{ goal.name }}</strong
+                ><small v-if="goal.note">{{ goal.note }}</small></span
+              >
+              <GoalDots class="dots" :done="goal.done" :steps="goal.steps" />
+            </button>
+            <button
+              v-if="goal.most > 1 && goal.said.length"
+              type="button"
+              class="outline back"
+              :aria-label="`Annuler : ${goal.name}`"
+              title="Annuler"
+              @click="toggle(goal.id, goal.said.at(-1)?.id)"
+            >
+              <AppIcon name="remove" />
+            </button>
+          </div>
           <template v-if="extras.length">
             <h3>En plus, ça rapporte à chaque fois</h3>
             <div class="extras">
@@ -310,6 +345,13 @@ main {
 
 .goal {
   display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.goal button:first-child {
+  display: flex;
+  flex: 1;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
@@ -319,6 +361,8 @@ main {
   border: 3px solid var(--water);
   border-radius: 1.25rem;
   background: #fff;
+  /* Once it cannot be said again, it still reads the same */
+  color: inherit;
   text-align: left;
 }
 
@@ -327,7 +371,17 @@ main {
   --dot-filled: var(--water);
 }
 
-[aria-pressed='true'] {
+.back {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.goal .said:first-child {
   border-color: var(--coral);
   background: #fde6df;
 }
@@ -423,7 +477,7 @@ small {
     gap: 0.45rem;
   }
 
-  .goal {
+  .goal button:first-child {
     min-height: 2.9rem;
     padding: 0.35rem 0.8rem;
   }

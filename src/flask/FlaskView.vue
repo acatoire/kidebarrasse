@@ -168,24 +168,38 @@ small {
     inset 3px 3px 3px rgb(255 255 255 / 60%);
 }
 
+/* The head of a small fish. Each look leans its own way, and some face the other side: the light stays where it is */
+.marbles::before {
+  position: absolute;
+  inset: 0;
+  background: url('./fish.svg');
+  transform: var(--turn);
+  content: '';
+}
+
 .marbles.look-0 {
   --glass: #f26a4b;
+  --turn: none;
 }
 
 .marbles.look-1 {
   --glass: #5cc6cc;
+  --turn: scaleX(-1) rotate(-8deg);
 }
 
 .marbles.look-2 {
   --glass: #93d47f;
+  --turn: rotate(12deg);
 }
 
 .marbles.look-3 {
   --glass: #c7a0ea;
+  --turn: scaleX(-1) rotate(6deg);
 }
 
 .marbles.look-4 {
   --glass: #f8f1dc;
+  --turn: rotate(-14deg);
 }
 
 /* Seen from the edge. Nobody stacks coins perfectly: each look is a little to one side */

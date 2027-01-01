@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { baseChores, baseRewards, starterChores, starterRewards } from '../catalogue'
+import { baseChores, baseRewards, baseWishes, starterChores, starterRewards } from '../catalogue'
 import { keep, newProposal, POT, propose, settle } from '../pot'
 import {
   accept,
@@ -244,4 +244,12 @@ it('has a catalogue without two lines of the same id, and a short start', () => 
   expect(ids).toHaveLength(57)
   expect(starterChores(['a'])).toHaveLength(7)
   expect(starterRewards()).toHaveLength(6)
+})
+
+it('has wishes that fit in their field, the cheapest first', () => {
+  const names = baseWishes.map(({ name }) => name)
+  expect(new Set(names).size).toBe(names.length)
+  expect(names.filter((name) => name.length > 40)).toEqual([])
+  const prices = baseWishes.map(({ price }) => price)
+  expect(prices).toEqual([...prices].sort((a, b) => a - b))
 })

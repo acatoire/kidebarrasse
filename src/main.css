@@ -200,6 +200,7 @@ a {
   background: #fff;
   color: inherit;
   font: inherit;
+  font-weight: 400;
 }
 
 form fieldset {

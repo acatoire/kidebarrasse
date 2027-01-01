@@ -125,17 +125,60 @@ it('lets a child report, ask, and change their mind', async () => {
   const { goBilles } = await dashboard(show)
   session.unlock({ id: 'sacha', firstName: 'Sacha', animal: 'octopus', code: '' }, '')
   const { screen, button, tap } = await show(import('../ChildView.vue'), { childId: 'sacha' })
-  await tap('Mettre ou débarrasser la table')
-  expect(button('Mettre ou débarrasser la table').attributes('aria-pressed')).toBe('true')
+  await tap('Faire son lit')
+  expect(button('Faire son lit').attributes('aria-pressed')).toBe('true')
   await screen.get('[aria-label="Demander : 1 h de console"]').trigger('click')
   await flushPromises()
   expect(goBilles('Sacha')).toBe(24)
   // 40 goBilles, and 24 are left
   expect(screen.text()).toContain('encore 16 à gagner')
   await screen.get('[aria-label="Annuler : 1 h de console"]').trigger('click')
-  await tap('Mettre ou débarrasser la table')
+  await tap('Faire son lit')
   expect(goBilles('Sacha')).toBe(34)
-  expect(button('Mettre ou débarrasser la table').attributes('aria-pressed')).toBe('false')
+  expect(button('Faire son lit').attributes('aria-pressed')).toBe('false')
+})
+
+it('lets a child say twice in a day what is done twice a day, and take one back', async () => {
+  const { session, show } = await start()
+  session.unlock({ id: 'sacha', firstName: 'Sacha', animal: 'octopus', code: '' }, '')
+  const { screen, button, tap } = await show(import('../ChildView.vue'), { childId: 'sacha' })
+  const table = 'Mettre ou débarrasser la table'
+  await tap(table)
+  expect(button(table).text()).toContain('Encore ?')
+  await tap(table)
+  expect(button(table).text()).toContain('2 fois : un parent va regarder')
+  expect(button(table).attributes('disabled')).toBeDefined()
+
+  // Four times already: each answer says which one it is
+  const { screen: parent } = await show(import('../ParentView.vue'))
+  const waiting = parent.findAll('li p').filter((line) => line.text().startsWith('Sacha'))
+  const notes = waiting.map((line) => line.get('small').text())
+  expect(notes).toEqual(expect.arrayContaining(['5e fois sur 5', '6e fois sur 5']))
+
+  await screen.get(`[aria-label="Annuler : ${table}"]`).trigger('click')
+  await flushPromises()
+  expect(button(table).attributes('disabled')).toBeUndefined()
+  expect(button(table).text()).toContain('Encore ?')
+})
+
+it('fills an empty wish from the catalogue', async () => {
+  const { show } = await start()
+  const { screen, button, tap } = await show(import('../BankView.vue'))
+  const wishes = () =>
+    screen
+      .findAll('[aria-label^="Envie "]')
+      .map((one) => one.findAll('input').map((input) => input.element.value))
+  expect(wishes()).toEqual([
+    ['Une BD', '12'],
+    ['Casque', '30'],
+    ['Maquette', '45'],
+  ])
+  expect(button('Petit Lego').attributes('disabled')).toBeDefined()
+  await screen.get('[aria-label="Vider : Casque"]').trigger('click')
+  await tap('Petit Lego')
+  expect(wishes()[1]).toEqual(['Petit Lego', '15'])
+  // Taken: it is no longer among the ideas
+  expect(screen.get('.ideas').text()).not.toContain('Petit Lego')
 })
 
 it('keeps a lent phone to the screens of the children, until its code', async () => {
