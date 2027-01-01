@@ -292,7 +292,15 @@ it('puts 50 cents in the pot when an adult swore, once an adult confirms', async
   expect(pot().replace(/\s/g, ' ')).toContain('87,50 €')
   const { screen } = await show(import('../PotView.vue'))
   expect(screen.text()).toContain('Gros mot : Alix')
-  expect(screen.get('[aria-labelledby="swears"]').text()).toMatch(/Ce mois-ci :\s*Alix 1 fois/)
+  const flasks = () =>
+    screen
+      .findAll('[aria-labelledby="swears"] li')
+      .map((one) => [one.get('strong').text(), one.findAll('i').length])
+  expect(flasks()).toEqual([
+    ['Camille', 0],
+    ['Alix', 1],
+    ['Tata Julie', 0],
+  ])
 
   // A "no" costs nothing
   await tap('#@!')
@@ -300,6 +308,88 @@ it('puts 50 cents in the pot when an adult swore, once an adult confirms', async
   await parent.get('[aria-label="Non : Camille, Gros mot"]').trigger('click')
   await flushPromises()
   expect(pot().replace(/\s/g, ' ')).toContain('87,50 €')
+})
+
+it('gives a swear flask to someone new, once an adult confirms', async () => {
+  const { show } = await start()
+  const { screen: shared, tap } = await show(import('../DashboardView.vue'))
+  const type = async (name: string) => {
+    await tap('#@!')
+    await shared.get('dialog form input').setValue(name)
+    await shared.get('dialog form').trigger('submit')
+    await flushPromises()
+  }
+  const said = () => shared.get('.swear [aria-live]').text()
+  await type(' Tonton Marc ')
+  expect(said()).toBe("Tonton Marc : c'est noté ! Un parent va créer sa fiole.")
+  // Someone known, whatever the capitals
+  await type('tata julie')
+  expect(said()).toBe("Tata Julie : c'est noté ! Un parent va confirmer.")
+
+  const { screen: pot } = await show(import('../PotView.vue'))
+  const flasks = () => pot.findAll('[aria-labelledby="swears"] li strong').map((one) => one.text())
+  expect(flasks()).toEqual(['Camille', 'Alix', 'Tata Julie'])
+  const { screen: parent } = await show(import('../ParentView.vue'))
+  expect(parent.text()).toContain('et une nouvelle fiole')
+  for (const name of ['Tonton Marc', 'Tata Julie']) {
+    await parent.get(`[aria-label="Oui : ${name}, Gros mot"]`).trigger('click')
+    await flushPromises()
+  }
+  expect(flasks()).toEqual(['Camille', 'Alix', 'Tata Julie', 'Tonton Marc'])
+  expect(pot.text()).toContain('Gros mot : Tonton Marc')
+
+  // Taken away, and only from those who are not adults of the family
+  vi.stubGlobal('confirm', () => true)
+  expect(pot.findAll('[aria-label^="Retirer la fiole"]')).toHaveLength(2)
+  await pot.get('[aria-label="Retirer la fiole : Tata Julie"]').trigger('click')
+  await flushPromises()
+  expect(flasks()).toEqual(['Camille', 'Alix', 'Tonton Marc'])
+  expect(shared.get('.pot strong').text()).toContain('88')
+})
+
+it('says on each button what the chore is worth', async () => {
+  const { show } = await start()
+  const { screen, tap } = await show(import('../ParentView.vue'))
+  const worth = () =>
+    Object.fromEntries(
+      screen.findAll('.chores button').map((one) => {
+        const value = one.get('small').text()
+        return [one.text().slice(0, -value.length).trim(), value]
+      }),
+    )
+  expect(worth()).toMatchObject({
+    // The small bonus is there already: the full one adds the rest
+    'Mettre ou débarrasser la table': '4 sur 5 → +2',
+    'Faire son lit': '3 sur 5 → +1',
+    'Laver la voiture': '+4',
+  })
+  await tap('Mettre ou débarrasser la table')
+  expect(worth()['Mettre ou débarrasser la table']).toBe('objectif atteint')
+  await tap('Noé')
+  expect(worth()).toMatchObject({ 'Faire son lit': '1 sur 3 → +1' })
+})
+
+it('adds or takes one goBille by hand, as fast as one taps', async () => {
+  const { show } = await start()
+  const { goBilles } = await dashboard(show)
+  const { screen, button, tap } = await show(import('../ParentView.vue'))
+  const total = () => screen.get('.byhand strong').text()
+  expect(total()).toBe('34')
+  for (let i = 0; i < 3; i++) void button('+1').trigger('click')
+  await flushPromises()
+  expect(total()).toBe('37')
+  expect(goBilles('Sacha')).toBe(37)
+  await tap('−1')
+  expect(goBilles('Sacha')).toBe(36)
+  expect(screen.text()).toContain('−1 goBilles pour Sacha.')
+
+  // Never below zero
+  await tap('Lou')
+  for (let i = 0; i < 13; i++) await tap('−1')
+  expect(total()).toBe('0')
+  expect(button('−1').attributes('disabled')).toBeDefined()
+  const { screen: bank } = await show(import('../BankView.vue'))
+  expect(bank.text()).toContain('À la main')
 })
 
 it('takes goBilles away when it goes wrong, never more than what is free', async () => {
@@ -335,7 +425,7 @@ it('lets a child propose something to sell, and leaves the amounts to adults', a
   session.lend('4321')
   const { screen, tap } = await show(import('../PotView.vue'))
   await tap('Noé')
-  const form = screen.get('form')
+  const form = screen.findAll('form').find((one) => one.text().includes('plus besoin'))!
   await form.get('input').setValue('Ma guitare')
   await form.trigger('submit')
   await flushPromises()

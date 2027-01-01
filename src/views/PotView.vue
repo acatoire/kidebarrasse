@@ -5,8 +5,9 @@ import ChildTabs from '@/components/ChildTabs.vue'
 import EuroField from '@/components/EuroField.vue'
 import SeaHeader from '@/components/SeaHeader.vue'
 import SwearButton from '@/components/SwearButton.vue'
+import SwearFlasks from '@/components/SwearFlasks.vue'
 import WishFields from '@/components/WishFields.vue'
-import { POT, potOf, SWEAR, swearsSince } from '@/family/pot'
+import { POT, potOf, SWEAR, swearerName } from '@/family/pot'
 import type { PotItem } from '@/family/types'
 import { dayOf, monthOf } from '@/family/week'
 import FlaskView from '@/flask/FlaskView.vue'
@@ -28,9 +29,11 @@ const marks = computed(() =>
 const nameOf = (childId: string | null) =>
   family.value.children.find(({ id }) => id === childId)?.firstName
 
-const adultOf = (item: PotItem) =>
-  family.value.adults.find(({ id }) => id === item.adultId)?.firstName ?? 'un adulte parti'
-const swears = computed(() => swearsSince(family.value, monthOf(dayOf(new Date()))))
+const month = monthOf(dayOf(new Date()))
+function removeFlask(name: string) {
+  const sure = `Retirer la fiole de ${name} ? Ce qu'il y a dans la cagnotte y reste.`
+  if (confirm(sure)) void tryTo(() => store.removeGuest(name), `${name} n'a plus de fiole.`)
+}
 
 const proposed = computed(() =>
   family.value.pot.filter(({ kind, status }) => kind === 'sale' && status === 'proposed'),
@@ -127,16 +130,19 @@ const saveWishes = () =>
           l'argent va ici : il est à tous les enfants, pour en profiter ensemble.
         </p>
       </section>
-      <section v-if="family.adults.length" class="panel" aria-labelledby="swears">
-        <h2 id="swears">La boîte à gros mots</h2>
-        <p>Un parent dit un gros mot ? Dis-le ! Il met {{ SWEAR }} centimes dans la cagnotte.</p>
-        <p v-if="swears.length">
-          Ce mois-ci :
-          <template v-for="({ firstName, times }, i) in swears" :key="i"
-            >{{ i ? ', ' : '' }}<strong>{{ firstName }}</strong> {{ times }} fois</template
-          >.
+      <section class="panel" aria-labelledby="swears">
+        <h2 id="swears">Les fioles à gros mots</h2>
+        <p>
+          Quelqu'un dit un gros mot ? Dis-le ! Il met {{ SWEAR }} centimes dans la cagnotte. Voici
+          les fioles de ce mois-ci.
         </p>
-        <SwearButton :adults="family.adults" />
+        <SwearFlasks
+          :family="family"
+          :since="month"
+          :can-remove="!forChildren"
+          @remove="removeFlask"
+        />
+        <SwearButton :family="family" />
       </section>
       <section class="panel" aria-labelledby="settled">
         <h2 id="settled">Entré et sorti</h2>
@@ -145,7 +151,8 @@ const saveWishes = () =>
           <li v-for="item in settled" :key="item.id">
             <span
               ><strong
-                >{{ item.name }}{{ item.kind === 'swear' ? ` : ${adultOf(item)}` : '' }}</strong
+                >{{ item.name
+                }}{{ item.kind === 'swear' ? ` : ${swearerName(family, item)}` : '' }}</strong
               ><small>{{ longDay(item.day) }}{{ credit(item) }}</small></span
             >
             <strong>{{ item.kind === 'spending' ? '-' : '+' }}{{ inEuros(item.amount) }}</strong>

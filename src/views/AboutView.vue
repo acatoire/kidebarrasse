@@ -119,8 +119,8 @@ const leave = () =>
         faire quelque chose tous ensemble.
       </p>
       <p>
-        Un parent dit un gros mot&nbsp;? Touche le bouton, et il met {{ SWEAR }} centimes dans la
-        cagnotte&nbsp;!
+        Un adulte dit un gros mot&nbsp;? Touche le bouton, et il met {{ SWEAR }} centimes dans la
+        cagnotte&nbsp;! Même tata ou tonton peut avoir sa fiole à gros mots.
       </p>
     </section>
 

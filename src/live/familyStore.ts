@@ -1,5 +1,7 @@
 import { FirebaseError } from 'firebase/app'
 import {
+  arrayRemove,
+  arrayUnion,
   deleteDoc,
   getDocs,
   limit,
@@ -19,7 +21,7 @@ import {
   type Transaction,
 } from 'firebase/firestore'
 
-import { newProposal, newSwear, POT, potLine, SWEAR, swearOf } from '@/family/pot'
+import { isNewGuest, newProposal, newSwear, POT, potLine, SWEAR, swearOf } from '@/family/pot'
 import {
   endOf,
   extraLine,
@@ -163,6 +165,9 @@ export function createFamilyStore(familyId: string, as: 'adult' | 'device'): Fam
       const done = { ...item, status: 'done', day: today() } as const
       add(potLine({ ...done, id }, act()))
       transaction.set(itemRef, done)
+      if (isNewGuest(known(), { ...done, id })) {
+        transaction.update(familyDocument(familyId), { guests: arrayUnion(done.guest) })
+      }
     })
   }
 
@@ -255,8 +260,8 @@ export function createFamilyStore(familyId: string, as: 'adult' | 'device'): Fam
           (family) => {
             const data = family.data()
             if (data) {
-              const { name, currency, monthGoal, children } = data
-              tell({ name, currency, monthGoal, children })
+              const { name, currency, monthGoal, guests, children } = data
+              tell({ name, currency, monthGoal, guests, children })
             }
           },
           gone,
@@ -303,8 +308,8 @@ export function createFamilyStore(familyId: string, as: 'adult' | 'device'): Fam
     async keep(id) {
       await updateDoc(at('pot', id), { status: 'refused' })
     },
-    async hearSwear(adultId, childId) {
-      const { id, ...item } = newSwear(newId(), childId, adultId, today())
+    async hearSwear(who, childId) {
+      const { id, ...item } = newSwear(newId(), childId, who, today())
       await setDoc(at('pot', id), item)
     },
     sell: ({ id = newId(), name, childId }, amount) =>
@@ -354,6 +359,9 @@ export function createFamilyStore(familyId: string, as: 'adult' | 'device'): Fam
     },
     async saveReward({ id, ...reward }) {
       await setDoc(at('rewards', id), reward)
+    },
+    async removeGuest(name) {
+      await updateDoc(familyDocument(familyId), { guests: arrayRemove(name) })
     },
     async saveMonthGoal(monthGoal) {
       await updateDoc(familyDocument(familyId), { monthGoal })

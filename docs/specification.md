@@ -56,7 +56,8 @@ screen: if it takes longer, the app will not last a month.
 3. An extra is credited at once. A daily chore moves the goal forward, and the bonus is credited as soon as a step is
    reached.
 
-An adult who ticks a chore directly has nothing to confirm.
+An adult who ticks a chore directly has nothing to confirm. Each button says what the chore is worth: its price,
+or how far the goal is from its next bonus. They can also add one goBille or take one away by hand.
 
 **When it goes wrong**, an adult takes goBilles away: 1, 3 or 5, for something silly, a tantrum or a bad mark. Never more
 than the child has free: what is set aside for a reward stays. The reason is written in the history of the bank.
@@ -152,9 +153,11 @@ A pot apart, for all the children together: what the family sells second-hand go
 - **A child proposes** something to sell, on any screen, without a code. An adult says how much it brought once it is sold,
   or that it is kept.
 - **An adult can note a sale directly**, and what the family spent.
-- **The swear jar**: on the shared screen and on the page of the pot, a child says which adult swore. Once an adult confirms,
-  like everything children say, 50 cents go into the pot. The page of the pot counts how many times each adult swore this
+- **The swear flasks**: on the shared screen and on the page of the pot, a child says who swore. Once an adult confirms, like
+  everything children say, 50 cents go into the pot. Each adult has a small flask there, with a coin for each time this
   month.
+- **Someone close to the family**, an aunt or a friend, can have one too: a child types their first name, and the adult who
+  confirms gives them their flask. They have no account. An adult can take the flask away: what was paid stays.
 - The pot has its own flask, with coins that stack up, and up to five common wishes drawn next to it. The shared screen
   shows what it holds and what is missing for the next wish.
 - It belongs to nobody in particular: it is not split between the children, and it earns no interest. The list says who had

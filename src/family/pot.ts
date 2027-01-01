@@ -1,5 +1,5 @@
 import { addLine, balanceOf, NOTHING, type Act, type Book } from './rules'
-import type { Family, Line, PotItem } from './types'
+import type { Family, Line, PotItem, Swearer } from './types'
 
 // The family pot: what was sold second-hand, and the swear words of the adults, for all the children together. It is kept
 // like the money of a child, under an id that no child has.
@@ -16,28 +16,53 @@ export const newProposal = (
 /** What a swear word costs, in cents. */
 export const SWEAR = 50
 
-/** An adult swore, says a child. */
+/** Someone swore, says a child. */
 export const newSwear = (
   id: string,
   childId: string | null,
-  adultId: string,
+  who: Swearer,
   day: string,
-): PotItem => ({ ...newProposal(id, childId, 'Gros mot', day), kind: 'swear', adultId })
+): PotItem => ({ ...newProposal(id, childId, 'Gros mot', day), kind: 'swear', ...who })
 
 /** The swear word of this id, if it is one. */
 export const swearOf = ({ pot }: Family, id: string): PotItem | undefined =>
   pot.find((item) => item.id === id && item.kind === 'swear')
 
-/** How many times each adult swore since a day, the worst first. */
-export const swearsSince = ({ pot, adults }: Family, day: string) =>
-  adults
-    .map(({ id, firstName }) => ({
-      firstName,
-      times: pot.filter((item) => item.adultId === id && item.status === 'done' && item.day >= day)
-        .length,
-    }))
-    .filter(({ times }) => times > 0)
-    .sort((a, b) => b.times - a.times)
+export const isNewGuest = ({ guests = [] }: Family, { guest }: PotItem): boolean =>
+  guest !== undefined && !guests.includes(guest)
+
+/** The first name of who swore. */
+export const swearerName = ({ adults }: Family, { adultId, guest }: PotItem): string =>
+  guest ?? adults.find(({ id }) => id === adultId)?.firstName ?? 'un adulte parti'
+
+export interface SwearFlask {
+  name: string
+  who: Swearer
+  times: number
+}
+
+/** The swear flask of each adult, then of each guest, with what fell in it since a day. */
+export function swearFlasks({ pot, adults, guests = [] }: Family, day: string): SwearFlask[] {
+  const done = pot.filter((item) => item.status === 'done' && item.day >= day)
+  return [
+    ...adults.map(({ id, firstName }) => ({
+      name: firstName,
+      who: { adultId: id },
+      times: done.filter(({ adultId }) => adultId === id).length,
+    })),
+    ...guests.map((name) => ({
+      name,
+      who: { guest: name },
+      times: done.filter(({ guest }) => guest === name).length,
+    })),
+  ]
+}
+
+/** Who a typed name stands for: someone known, whatever the capitals, or someone new. */
+export function swearerNamed(family: Family, typed: string): Swearer {
+  const same = (name: string) => name.toLocaleLowerCase('fr') === typed.toLocaleLowerCase('fr')
+  return swearFlasks(family, '').find(({ name }) => same(name))?.who ?? { guest: typed }
+}
 
 /** The movement that goes with a sale, a swear word or a spending. */
 export const potLine = ({ id, kind, name, amount }: PotItem, act: Act): Line => ({
@@ -59,7 +84,8 @@ export function settle(book: Book, item: PotItem, act: Act): Book {
   if (item.amount <= 0) throw new Error(`Nothing to count: ${item.name}`)
   const done: PotItem = { ...item, status: 'done', day: act.day }
   const pot = known ? book.pot.filter(({ id }) => id !== item.id) : book.pot
-  return addLine({ ...book, pot: [done, ...pot] }, potLine(done, act))
+  const guests = isNewGuest(book, item) ? [...(book.guests ?? []), item.guest!] : book.guests
+  return addLine({ ...book, guests, pot: [done, ...pot] }, potLine(done, act))
 }
 
 /** It is kept after all. */

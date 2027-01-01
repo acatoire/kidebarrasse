@@ -75,7 +75,7 @@ service cloud.firestore {
       allow delete: if isMe(uid) || isAdult(resource.data.familyId);
     }
 
-    // ── Families: { name, currency, monthGoal, children: [{ id, firstName, animal, code }], childIds, createdBy, createdAt,
+    // ── Families: { name, currency, monthGoal, guests, children: [{ id, firstName, animal, code }], childIds, createdBy, createdAt,
     // closing }. Anyone can create some. There is no field for a last name, a date of birth or a photo, on purpose.
 
     match /families/{familyId} {
@@ -89,11 +89,23 @@ service cloud.firestore {
             && children[i].code.matches('([0-9]{3})?'));
       }
 
+      // The first names of those close to the family who have a swear flask
+      function areGuests(guests) {
+        return guests is list && guests.size() <= 8
+          && isGuest(guests, 0) && isGuest(guests, 1) && isGuest(guests, 2) && isGuest(guests, 3)
+          && isGuest(guests, 4) && isGuest(guests, 5) && isGuest(guests, 6) && isGuest(guests, 7);
+      }
+
+      function isGuest(guests, i) {
+        return guests.size() <= i || isText(guests[i], 30);
+      }
+
       function isFamily(data) {
         return isText(data.name, 40)
           && isText(data.currency, 20)
           && (!('monthGoal' in data)
             || (data.monthGoal is int && data.monthGoal >= 4 && data.monthGoal <= 1000))
+          && (!('guests' in data) || areGuests(data.guests))
           && data.children is list && data.children.size() >= 1 && data.children.size() <= 8
           && data.childIds is list && data.childIds.size() == data.children.size()
           && isChild(data.children, data.childIds, 0) && isChild(data.children, data.childIds, 1)
@@ -126,7 +138,7 @@ service cloud.firestore {
         && isFamily(request.resource.data);
       allow update: if isAdult(familyId)
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['name', 'currency', 'monthGoal', 'children', 'childIds', 'closing'])
+          .hasOnly(['name', 'currency', 'monthGoal', 'guests', 'children', 'childIds', 'closing'])
         && (resource.data.closing == false || request.resource.data.closing == true)
         && request.resource.data.closing is bool
         && isFamily(request.resource.data);
@@ -364,16 +376,18 @@ service cloud.firestore {
         allow delete: if mayErase(childId);
       }
 
-      // ── Pot: { kind, name, adultId, childId, amount, status, day }. What the family sold second-hand, for all the
+      // ── Pot: { kind, name, adultId or guest, childId, amount, status, day }. What the family sold second-hand, for all the
       // children, the swear words of its adults, and what it spent. Anyone in the family proposes something to sell, or
-      // says which adult swore; an adult says for how much, with its movement.
+      // says who swore; an adult says for how much, with its movement.
 
       match /pot/{itemId} {
         function isItem(data) {
-          return data.keys().hasOnly(['kind', 'name', 'adultId', 'childId', 'amount', 'status', 'day'])
+          return data.keys().hasOnly(['kind', 'name', 'adultId', 'guest', 'childId', 'amount', 'status', 'day'])
             && data.kind in ['sale', 'swear', 'spending']
-            && (data.kind == 'swear') == ('adultId' in data)
-            && (data.kind != 'swear' || isText(data.adultId, 128))
+            && (data.kind == 'swear') == ('adultId' in data || 'guest' in data)
+            && !('adultId' in data && 'guest' in data)
+            && (!('adultId' in data) || isText(data.adultId, 128))
+            && (!('guest' in data) || isText(data.guest, 30))
             && isText(data.name, 60)
             && (data.childId == null || isText(data.childId, 40))
             && isCents(data.amount)
@@ -393,7 +407,8 @@ service cloud.firestore {
           && ((isMember(familyId)
               && (request.resource.data.kind == 'sale'
                 || (request.resource.data.kind == 'swear'
-                  && exists(/databases/$(database)/documents/families/$(familyId)/adults/$(request.resource.data.adultId))))
+                  && ('guest' in request.resource.data
+                    || exists(/databases/$(database)/documents/families/$(familyId)/adults/$(request.resource.data.adultId)))))
               && request.resource.data.status == 'proposed'
               && request.resource.data.amount == 0)
             || (isAdult(familyId) && isPaid(request.resource.data)));

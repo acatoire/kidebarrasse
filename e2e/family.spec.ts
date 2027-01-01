@@ -59,7 +59,8 @@ async function join(browser: Browser, name: string, link: string) {
 
 async function tick(page: Page, child: string, chore: string) {
   await page.getByRole('button', { name: child, exact: true }).click()
-  await page.getByRole('button', { name: chore, exact: true }).click()
+  // Its button also says what it is worth
+  await page.getByRole('button', { name: new RegExp(`^${chore} `) }).click()
   await expect(page.getByText(`${chore} : noté pour ${child}.`)).toBeVisible()
 }
 
@@ -156,11 +157,31 @@ test('a tablet without an account shows the family, reports and asks', async ({ 
   await alix.getByRole('button', { name: /^Oui : alix/ }).click()
   await expect(tablet.getByText('La cagnotte de la famille : 0,50 €')).toBeVisible()
 
+  // So did an aunt, who has no account: a yes gives her a flask of her own
+  await tablet.getByRole('button', { name: 'Un gros mot !' }).click()
+  await tablet.getByLabel("Quelqu'un d'autre ?").fill('Tata Julie')
+  await tablet.getByRole('button', { name: 'Ajouter' }).click()
+  await alix.getByRole('button', { name: /^Oui : Tata Julie/ }).click()
+  await expect(tablet.getByText('La cagnotte de la famille : 1 €')).toBeVisible()
+  await tablet.getByRole('button', { name: 'Un gros mot !' }).click()
+  await expect(tablet.getByRole('button', { name: 'Tata Julie' })).toBeVisible()
+  await tablet.getByRole('button', { name: 'Personne, fermer' }).click()
+
   // Trouble costs goBilles
   await alix.getByRole('button', { name: 'Lou', exact: true }).click()
   await alix.getByRole('button', { name: 'Bêtise' }).click()
-  await alix.getByRole('button', { name: '−1' }).click()
+  await alix
+    .getByRole('group', { name: 'Combien enlever' })
+    .getByRole('button', { name: '−1' })
+    .click()
   await expect(flask(tablet, 'Lou', 'goBilles')).toHaveText('2')
+
+  // By hand, three quick taps count three times
+  const plus = alix.getByRole('button', { name: '+1', exact: true })
+  await plus.click()
+  await plus.click()
+  await plus.click()
+  await expect(flask(tablet, 'Lou', 'goBilles')).toHaveText('5')
 
   // Taken out, it shows nothing more
   await go(alix, 'Réglages')

@@ -5,8 +5,8 @@ import { RouterLink } from 'vue-router'
 import ChildTabs from '@/components/ChildTabs.vue'
 import CodePad from '@/components/CodePad.vue'
 import SeaHeader from '@/components/SeaHeader.vue'
-import { SWEAR } from '@/family/pot'
-import { available, timesDone } from '@/family/rules'
+import { isNewGuest, SWEAR, swearerName } from '@/family/pot'
+import { available, isPaused, timesDone } from '@/family/rules'
 import type { Chore, Report } from '@/family/types'
 import { dayOf, weekOf } from '@/family/week'
 import router from '@/router'
@@ -34,7 +34,7 @@ const weekday = (day: string) =>
   new Date(`${day}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long' })
 
 const waiting = computed(() => {
-  const { adults, chores, pot, reports, requests } = family.value
+  const { chores, pot, reports, requests } = family.value
   return [
     ...reports
       .filter(({ status }) => status === 'waiting')
@@ -61,11 +61,11 @@ const waiting = computed(() => {
       })),
     ...pot
       .filter(({ kind, status }) => kind === 'swear' && status === 'proposed')
-      .map(({ id, name, adultId }) => ({
-        id,
-        who: adults.find((adult) => adult.id === adultId)?.firstName ?? '',
-        what: name,
-        note: `+${inEuros(SWEAR)} dans la cagnotte`,
+      .map((item) => ({
+        id: item.id,
+        who: swearerName(family.value, item),
+        what: item.name,
+        note: `+${inEuros(SWEAR)} dans la cagnotte${isNewGuest(family.value, item) ? ', et une nouvelle fiole' : ''}`,
       })),
   ]
 })
@@ -92,6 +92,18 @@ const chores = computed(() => {
     .sort((a, b) => weight(a) - weight(b))
 })
 
+/** What a chore is worth: its price, or how far the goal is from its next bonus, and what that adds. */
+function worth(chore: Chore): string {
+  if (chore.kind === 'extra') return `+${chore.price}`
+  const week = weekOf(dayOf(new Date()))
+  if (isPaused(family.value, chosen.value, week)) return 'en pause'
+  const done = timesDone(family.value, chosen.value, chore.id, week)
+  const next = chore.steps.find(({ times }) => times > done)
+  if (!next) return 'objectif atteint'
+  const before = chore.steps.filter(({ times }) => times <= done).at(-1)?.bonus ?? 0
+  return `${done} sur ${next.times} → +${next.bonus - before}`
+}
+
 const message = ref('')
 /** Answers need the network: nothing changes on screen when they fail. */
 async function tryTo(act: () => Promise<void>, done = '') {
@@ -102,6 +114,17 @@ async function tryTo(act: () => Promise<void>, done = '') {
     message.value = "Ça n'a pas marché. Vérifie ta connexion, puis réessaie."
   }
 }
+// ── One more, one less
+
+/** Quick taps count one after the other. */
+let last: Promise<void> = Promise.resolve()
+function adjust(goBilles: 1 | -1) {
+  const childId = chosen.value
+  trouble.value = ''
+  const done = `${goBilles > 0 ? '+' : '−'}1 ${family.value.currency} pour ${nameOf(childId)}.`
+  last = last.then(() => tryTo(() => store.move(childId, { goBilles }, 'À la main'), done))
+}
+
 // ── When it goes wrong
 
 const TROUBLES = ['Bêtise', 'Crise', 'Mauvaise note']
@@ -179,9 +202,14 @@ function lendWith(code: string) {
     <section aria-labelledby="tick">
       <h2 id="tick">Je coche moi-même</h2>
       <ChildTabs v-model="chosen" :children="family.children" />
+      <div class="byhand" role="group" :aria-label="`${family.currency} de ${nameOf(chosen)}`">
+        <span><strong>{{ left }}</strong> {{ family.currency }}</span>
+        <button type="button" class="outline" :disabled="left < 1" @click="adjust(-1)">−1</button>
+        <button type="button" class="outline" @click="adjust(1)">+1</button>
+      </div>
       <div class="chores">
         <button v-for="chore in chores" :key="chore.id" type="button" @click="tick(chore)">
-          {{ chore.name }}
+          {{ chore.name }} <small>{{ worth(chore) }}</small>
         </button>
       </div>
       <h3>Ça s'est mal passé ?</h3>
@@ -308,6 +336,12 @@ li .button {
   line-height: 1.2;
 }
 
+.chores small {
+  margin-top: 0.1rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
 h3 {
   margin: 0.3rem 0 0;
   font-size: 1.1rem;
@@ -331,6 +365,32 @@ h3 {
 .troubles [aria-pressed='true'] {
   background: #fde6df;
   font-weight: 700;
+}
+
+.byhand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.byhand span {
+  flex: 1;
+}
+
+.byhand strong {
+  font-family: var(--title-font);
+  font-size: 1.6rem;
+  font-weight: 400;
+}
+
+.byhand button {
+  min-width: 3.5rem;
+  padding-inline: 0.5rem;
+}
+
+.byhand button:disabled {
+  color: inherit;
+  opacity: 0.4;
 }
 
 .amounts {
