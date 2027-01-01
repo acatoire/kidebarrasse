@@ -37,6 +37,7 @@ export interface DeviceLinkDocument {
 export interface FamilyDocument {
   name: string
   currency: string
+  monthGoal?: number
   children: Child[]
   /** Their ids, that the rules can look into. */
   childIds: string[]

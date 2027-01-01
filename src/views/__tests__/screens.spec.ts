@@ -62,7 +62,7 @@ it('credits an extra on the shared screen as soon as a parent says yes', async (
   expect(goBilles('Sacha')).toBe(34)
   await screen.get('[aria-label^="Oui : Sacha"]').trigger('click')
   await flushPromises()
-  expect(goBilles('Sacha')).toBe(39)
+  expect(goBilles('Sacha')).toBe(35)
   expect(screen.get('h1').text()).toBe('2 réponses à donner')
 })
 
@@ -73,7 +73,7 @@ it('gives back what was set aside when a parent says no', async () => {
   expect(goBilles('Noé')).toBe(21)
   await screen.get('[aria-label^="Non : Noé"]').trigger('click')
   await flushPromises()
-  expect(goBilles('Noé')).toBe(29)
+  expect(goBilles('Noé')).toBe(25)
 })
 
 it('answers everything at once', async () => {
@@ -89,7 +89,7 @@ it('ticks a chore in two taps, and the fifth time gives the full bonus', async (
   const { screen, tap } = await show(import('../ParentView.vue'))
   await tap('Sacha')
   await tap('Mettre ou débarrasser la table')
-  expect(goBilles('Sacha')).toBe(40)
+  expect(goBilles('Sacha')).toBe(36)
   expect(screen.get('[aria-live]').text()).toBe('Mettre ou débarrasser la table : noté pour Sacha.')
 })
 
@@ -129,9 +129,9 @@ it('lets a child report, ask, and change their mind', async () => {
   expect(button('Faire son lit').attributes('aria-pressed')).toBe('true')
   await screen.get('[aria-label="Demander : 1 h de console"]').trigger('click')
   await flushPromises()
-  expect(goBilles('Sacha')).toBe(24)
-  // 40 goBilles, and 24 are left
-  expect(screen.text()).toContain('encore 16 à gagner')
+  expect(goBilles('Sacha')).toBe(30)
+  // 40 goBilles, and 30 are left
+  expect(screen.text()).toContain('encore 10 à gagner')
   await screen.get('[aria-label="Annuler : 1 h de console"]').trigger('click')
   await tap('Faire son lit')
   expect(goBilles('Sacha')).toBe(34)
@@ -201,7 +201,7 @@ it('draws the rewards an adult chose next to the marbles of a child, or picks th
     const [marbles] = shared.findAll(`section[aria-label="${name}"] .flask`)
     return marbles!.findAll('li').map((one) => one.text())
   }
-  const alone = ["30 min d'écran5", '1 h de console10', 'Soirée pyjama40']
+  const alone = ["30 min d'écran2", 'Aller chez un copain8', 'Soirée pyjama40']
   expect(drawn('Sacha')).toEqual(alone)
 
   const { screen, button, tap } = await show(import('../BankView.vue'))
@@ -214,7 +214,7 @@ it('draws the rewards an adult chose next to the marbles of a child, or picks th
     await flushPromises()
   }
   await save()
-  expect(drawn('Sacha').sort()).toEqual(['Aller chez un copain10', 'Choisir le film5'])
+  expect(drawn('Sacha').sort()).toEqual(['Aller chez un copain8', 'Choisir le film2'])
   // Each child has their own
   expect(drawn('Lou')).toEqual(alone)
 
@@ -315,14 +315,17 @@ it('compares the prices, changes one and adds an idea', async () => {
   const names = () => screen.findAll('li .bar').map((line) => line.text())
   const line = (name: string) => screen.get(`li [aria-label^="${name} : "]`)
   // Ideas included, the cheapest first
-  expect(names()).toHaveLength(23)
-  expect(names().at(-1)).toBe('Aller au bowling')
+  expect(names()).toHaveLength(40)
+  expect(names().at(-1)).toBe("Aller au parc d'attractions")
 
   await line('Soirée pyjama').trigger('click')
-  expect(line('Aller au bowling').text()).toContain('+5')
-  expect(line('Choisir le film').text()).toContain('−35')
-  await screen.get('[aria-label="Prix"]').setValue('50')
+  expect(line("Aller au zoo ou à l'aquarium").text()).toContain('+40')
+  expect(line('Choisir le film').text()).toContain('−38')
+  expect(screen.text()).toContain("Environ 1 mois d'objectifs")
+  await screen.get('[aria-label="Prix"]').setValue('200')
   expect(names().at(-1)).toBe('Soirée pyjama')
+  expect(screen.text()).toContain("Environ 5 mois d'objectifs")
+  await screen.get('[aria-label="Prix"]').setValue('50')
   await tap('Enregistrer')
 
   await line('Camper dans le salon').trigger('click')
@@ -342,24 +345,63 @@ it('compares and changes both bonuses of a goal, the full one always above', asy
     line(name)
       .findAll('small, strong')
       .map((one) => one.text())
-  expect(numbers('Mettre ou débarrasser la table')).toEqual(['', '4', '', '10'])
+  expect(numbers('Mettre ou débarrasser la table')).toEqual(['', '1', '', '3'])
   await line('Mettre ou débarrasser la table').trigger('click')
-  expect(numbers('Vider le lave-vaisselle')).toEqual(['=', '4', '−2', '8'])
+  expect(numbers('Cuisiner seul')).toEqual(['+1', '2', '+1', '4'])
+  // A small one has the full bonus only
+  expect(numbers('Arroser les plantes')).toEqual(['', '', '−2', '1'])
 
   const small = screen.get<HTMLInputElement>('[aria-label="Petit bonus"]')
   const full = screen.get<HTMLInputElement>('[aria-label="Grand bonus"]')
   await small.setValue('20')
-  expect(small.element.value).toBe('9')
-  await small.setValue('3')
-  await full.setValue('2')
-  expect(full.element.value).toBe('4')
+  expect(small.element.value).toBe('2')
+  await full.setValue('1')
+  expect(full.element.value).toBe('3')
   await full.setValue('12')
   await tap('Enregistrer')
   expect(line('Mettre ou débarrasser la table').attributes('aria-label')).toBe(
-    'Mettre ou débarrasser la table : petit bonus 3, grand bonus 12',
+    'Mettre ou débarrasser la table : petit bonus 2, grand bonus 12',
   )
   const { screen: catalogue } = await show(import('../CatalogueView.vue'))
-  expect(catalogue.text()).toContain('3 fois : +3, 5 fois : +12')
+  expect(catalogue.text()).toContain('3 fois : +2, 5 fois : +12')
+})
+
+it('balances what a month of goals earns', async () => {
+  const { show } = await start()
+  const { screen, tap } = await show(import('../PricesView.vue'))
+  await tap('Au quotidien')
+  const month = () => screen.findAll('.child').map((one) => one.text())
+  // The plants are for Noé only
+  expect(month()).toEqual(['Sacha20il manque 20', 'Lou20il manque 20', 'Noé24il manque 16'])
+
+  await tap('Équilibrer à 40')
+  expect(month()[2]).toBe('Noé24 → 40pile !')
+  const numbers = (name: string) =>
+    screen
+      .get(`li [aria-label^="${name}"]`)
+      .findAll('small, strong')
+      .map((one) => one.text())
+  expect(numbers('Mettre ou débarrasser la table')).toEqual(['+1', '2', '+2', '5'])
+  // The extras follow
+  await tap('En plus')
+  expect(numbers('Laver la voiture')).toEqual(['+3', '7'])
+  await tap('Annuler')
+  expect(numbers('Laver la voiture')).toEqual(['', '4'])
+
+  await tap('Au quotidien')
+  const target = screen.get<HTMLInputElement>('[aria-label="À viser par mois"]')
+  // Whole goBilles, four weeks a month
+  await target.setValue('61')
+  await flushPromises()
+  expect(target.element.value).toBe('60')
+  await tap('Équilibrer à 60')
+  await tap('Enregistrer')
+  expect(month()[2]).toBe('Noé60pile !')
+  expect(screen.findAll('button').map((one) => one.text())).not.toContain('Équilibrer à 60')
+
+  // An idea shows what it would add
+  await screen.get('li [aria-label^="Ranger sa chambre"]').trigger('click')
+  expect(month()[2]).toBe('Noé60 → 688 de trop')
 })
 
 it('says so when a loan never ends', async () => {

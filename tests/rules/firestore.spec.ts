@@ -332,6 +332,17 @@ describe('chores and rewards', () => {
     )
   })
 
+  it('takes a target for the month', async () => {
+    const family = doc(as('alix'), 'families/one')
+    await assertSucceeds(updateDoc(family, { monthGoal: 30 }))
+    for (const monthGoal of [0, 2000, 12.5, '40']) {
+      await assertFails(updateDoc(family, { monthGoal }))
+    }
+    await assertSucceeds(updateDoc(family, { name: 'La tribu' }))
+    await link(as('alix'), 'one', 'tablet')
+    await assertFails(updateDoc(doc(device('tablet'), 'families/one'), { monthGoal: 50 }))
+  })
+
   it('keeps the first answer', async () => {
     await assertSucceeds(setDoc(at('reports/r'), report()))
     await assertSucceeds(updateDoc(at('reports/r'), { status: 'confirmed' }))

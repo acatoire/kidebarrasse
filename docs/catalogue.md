@@ -5,31 +5,35 @@ How the catalogue works is in [the specification](specification.md#6-the-catalog
 
 ★ marks the starter selection: it is switched on for a new family, the rest is one tap away.
 
-**The scale**: 10 goBilles are worth about one hour of console. With the starter selection, a child who helps regularly
-earns about 20 a week: 15 from the two full bonuses, and one extra at 5. Two weeks earn 40, which is a sleepover, or 4
-hours of console. A family that switches on many more daily chores should raise its prices, or lower its
-bonuses.
+**The scale**, set by Axel on 2027-01-01: a child who reaches all their goals earns **40 goBilles a month**, 10 a week, and
+the extras come on top. A sleepover costs a month of goals (40), camping in the living room half a month (20), the big
+things two months or more (80 and up). A family can aim for another number.
+
+The bonuses below only say what a chore is worth next to the others. The more goals a family has, the less each one should
+earn: the page of prices shows what the month earns each child, and brings all the chores to the right total at once. The
+four goals a new family starts with are already balanced: 10 a week.
 
 ## Daily chores
 
-They earn nothing one by one. The small bonus comes at the first step of the week, the full bonus at the second.
+They earn nothing one by one. The small bonus comes at the first step of the week, the full bonus at the second, which
+replaces it. A chore worth 1 has the full bonus only.
 
 | | Chore | In the app | Steps (times a week) | Small bonus | Full bonus |
 |---|---|---|---|---|---|
-| ★ | Setting or clearing the table | Mettre ou débarrasser la table | 3, then 5 | 4 | 10 |
-| ★ | Making the bed | Faire son lit | 3, then 5 | 2 | 5 |
-| | Tidying the bedroom | Ranger sa chambre | 1, then 2 | 3 | 6 |
-| | Putting dirty clothes in the basket | Mettre son linge au sale | 3, then 5 | 1 | 3 |
-| | Putting shoes and coat away | Ranger ses chaussures et son manteau | 3, then 5 | 1 | 3 |
-| | Packing the schoolbag the evening before | Préparer son cartable la veille | 2, then 4 | 2 | 5 |
-| | Getting ready in the morning without a reminder | Se préparer le matin sans rappel | 3, then 5 | 3 | 8 |
-| | Brushing teeth without a reminder | Se brosser les dents sans rappel | 5, then 7 | 2 | 5 |
-| | Feeding the pet | Nourrir l'animal | 3, then 6 | 3 | 8 |
-| | Looking after the cat (bowl, litter tray) | S'occuper du chat | 3, then 5 | 4 | 10 |
-| | Watering the plants | Arroser les plantes | 1, then 2 | 2 | 4 |
-| | Emptying the dishwasher | Vider le lave-vaisselle | 2, then 3 | 4 | 8 |
-| | Cooking with a parent | Cuisiner avec un parent | 1, then 2 | 4 | 10 |
-| | Cooking alone | Cuisiner seul | 1, then 2 | 6 | 15 |
+| ★ | Setting or clearing the table | Mettre ou débarrasser la table | 3, then 5 | 1 | 3 |
+| ★ | Making the bed | Faire son lit | 3, then 5 | 1 | 2 |
+| ★ | Tidying the bedroom | Ranger sa chambre | 1, then 2 | 1 | 2 |
+| | Putting dirty clothes in the basket | Mettre son linge au sale | 5 | | 1 |
+| | Putting shoes and coat away | Ranger ses chaussures et son manteau | 5 | | 1 |
+| | Packing the schoolbag the evening before | Préparer son cartable la veille | 2, then 4 | 1 | 2 |
+| ★ | Getting ready in the morning without a reminder | Se préparer le matin sans rappel | 3, then 5 | 1 | 3 |
+| | Brushing teeth without a reminder | Se brosser les dents sans rappel | 5, then 7 | 1 | 2 |
+| | Feeding the pet | Nourrir l'animal | 3, then 6 | 1 | 3 |
+| | Looking after the cat (bowl, litter tray) | S'occuper du chat | 3, then 5 | 1 | 3 |
+| | Watering the plants | Arroser les plantes | 2 | | 1 |
+| | Emptying the dishwasher | Vider le lave-vaisselle | 2, then 3 | 1 | 3 |
+| | Cooking with a parent | Cuisiner avec un parent | 1, then 2 | 1 | 3 |
+| | Cooking alone | Cuisiner seul | 1, then 2 | 2 | 4 |
 
 Setting and clearing the table are one chore, done twice at each dinner: 14 occasions a week to share, one per child each
 time.
@@ -43,58 +47,76 @@ They earn their price each time.
 
 | | Extra | In the app | GoBilles |
 |---|---|---|---|
-| ★ | Emptying the dishwasher | Vider le lave-vaisselle | 3 |
-| ★ | Doing the dishes | Faire la vaisselle | 5 |
-| ★ | Vacuuming a room | Passer l'aspirateur dans une pièce | 5 |
-| ★ | Cooking dinner with a parent | Cuisiner le dîner avec un parent | 8 |
-| ★ | Washing the car | Laver la voiture | 15 |
-| | Taking the bins out | Sortir les poubelles | 2 |
-| | Putting the shopping away | Ranger les courses | 3 |
-| | Hanging out the washing | Étendre le linge | 4 |
-| | Folding the washing | Plier le linge | 5 |
-| | Mopping a room | Passer la serpillière dans une pièce | 6 |
-| | Cleaning the bathroom | Nettoyer la salle de bain | 10 |
-| | Cleaning the windows of a room | Laver les vitres d'une pièce | 8 |
-| | Baking a cake for everyone | Faire un gâteau pour tout le monde | 8 |
-| | Walking the dog | Promener le chien | 4 |
-| | Cleaning the litter tray or the cage | Nettoyer la litière ou la cage | 5 |
-| | Weeding | Désherber | 8 |
-| | Raking the leaves | Ramasser les feuilles | 8 |
-| | Mowing the lawn | Tondre la pelouse | 15 |
-| | Helping a brother or sister with homework | Aider son frère ou sa sœur pour ses devoirs | 5 |
-| | Sorting toys to give away | Trier des jouets à donner | 10 |
+| ★ | Emptying the dishwasher | Vider le lave-vaisselle | 1 |
+| ★ | Doing the dishes | Faire la vaisselle | 1 |
+| ★ | Vacuuming a room | Passer l'aspirateur dans une pièce | 1 |
+| ★ | Cooking dinner with a parent | Cuisiner le dîner avec un parent | 2 |
+| ★ | Washing the car | Laver la voiture | 4 |
+| | Taking the bins out | Sortir les poubelles | 1 |
+| | Putting the shopping away | Ranger les courses | 1 |
+| | Hanging out the washing | Étendre le linge | 1 |
+| | Folding the washing | Plier le linge | 1 |
+| | Mopping a room | Passer la serpillière dans une pièce | 2 |
+| | Cleaning the bathroom | Nettoyer la salle de bain | 3 |
+| | Cleaning the windows of a room | Laver les vitres d'une pièce | 2 |
+| | Baking a cake for everyone | Faire un gâteau pour tout le monde | 2 |
+| | Walking the dog | Promener le chien | 1 |
+| | Cleaning the litter tray or the cage | Nettoyer la litière ou la cage | 1 |
+| | Weeding | Désherber | 2 |
+| | Raking the leaves | Ramasser les feuilles | 2 |
+| | Mowing the lawn | Tondre la pelouse | 4 |
+| | Helping a brother or sister with homework | Aider son frère ou sa sœur pour ses devoirs | 1 |
+| | Sorting toys to give away | Trier des jouets à donner | 3 |
 
 ## Rewards
 
 | | Reward | In the app | GoBilles | Suggested limit |
 |---|---|---|---|---|
 | | **Screens** | | | |
-| ★ | 30 minutes of screen | 30 min d'écran | 5 | 2 a day |
-| ★ | 1 hour of console | 1 h de console | 10 | 1 a day |
-| ★ | Choosing the film | Choisir le film | 5 | |
-| | One more episode | Un épisode de plus | 4 | 1 a day |
-| | Film night with popcorn | Soirée film et pop-corn | 15 | 1 a week |
+| ★ | 30 minutes of screen | 30 min d'écran | 2 | 2 a day |
+| ★ | 1 hour of console | 1 h de console | 4 | 1 a day |
+| ★ | Choosing the film | Choisir le film | 2 | |
+| | One more episode | Un épisode de plus | 1 | 1 a day |
+| | Film night with popcorn | Soirée film et pop-corn | 8 | 1 a week |
 | | **Friends and outings** | | | |
-| ★ | A ride to a friend's | Aller chez un copain | 10 | |
+| ★ | A ride to a friend's | Aller chez un copain | 8 | |
 | ★ | Sleepover | Soirée pyjama | 40 | |
-| | Inviting a friend for the afternoon | Inviter un copain l'après-midi | 12 | |
-| | Going to the playground of their choice | Aller au parc de son choix | 8 | |
-| | Swimming pool | Aller à la piscine | 25 | |
-| | An outing alone with one parent | Une sortie seul avec un parent | 25 | |
-| | Cinema | Aller au cinéma | 40 | |
-| | Bowling | Aller au bowling | 45 | |
+| | Inviting a friend for the afternoon | Inviter un copain l'après-midi | 10 | |
+| | Going to the playground of their choice | Aller au parc de son choix | 4 | |
+| | Swimming pool | Aller à la piscine | 20 | |
+| | An outing alone with one parent | Une sortie seul avec un parent | 20 | |
+| | Cinema | Aller au cinéma | 30 | |
+| | Bowling | Aller au bowling | 40 | |
 | | **Food** | | | |
-| ★ | Choosing dinner | Choisir le dîner | 8 | 1 a week |
-| | Choosing dessert | Choisir le dessert | 5 | |
-| | Pancakes | Soirée crêpes | 12 | 1 a week |
-| | Breakfast in bed | Petit déjeuner au lit | 12 | |
-| | Pizza or burger night | Soirée pizza ou burger | 25 | 1 a week |
+| ★ | Choosing dinner | Choisir le dîner | 4 | 1 a week |
+| | Choosing dessert | Choisir le dessert | 2 | |
+| | Pancakes | Soirée crêpes | 6 | 1 a week |
+| | Breakfast in bed | Petit déjeuner au lit | 6 | |
+| | Pizza or burger night | Soirée pizza ou burger | 15 | 1 a week |
 | | **At home** | | | |
-| | One more bedtime story | Une histoire de plus | 3 | 1 a day |
-| | Choosing the music in the car | Choisir la musique en voiture | 3 | |
-| | Going to bed 30 minutes later | Se coucher 30 minutes plus tard | 8 | 1 a week |
+| | One more bedtime story | Une histoire de plus | 1 | 1 a day |
+| | Choosing the music in the car | Choisir la musique en voiture | 1 | |
+| | Going to bed 30 minutes later | Se coucher 30 minutes plus tard | 4 | 1 a week |
 | | Camping in the living room | Camper dans le salon | 20 | |
-| | Choosing Sunday's activity | Choisir l'activité du dimanche | 20 | 1 a week |
+| | Choosing Sunday's activity | Choisir l'activité du dimanche | 15 | 1 a week |
+| | A bubble bath | Un bain moussant | 2 | |
+| | A special snack | Un goûter spécial | 3 | |
+| | A pillow fight | Une bataille d'oreillers | 2 | |
+| | A board game with a parent | Un jeu de société avec un parent | 3 | |
+| | Building a fort in the living room | Construire une cabane dans le salon | 5 | |
+| | A bike ride | Une balade à vélo | 5 | |
+| | Playing on the console with a parent | Jouer à la console avec un parent | 5 | |
+| | A picnic | Un pique-nique | 10 | |
+| | A day without chores | Une journée sans corvée | 15 | 1 a week |
+| | **Big ones, for one month of goals, two, or three** | | | |
+| | Ice rink, climbing or trampolines | Patinoire, escalade ou trampoline | 40 | |
+| | Choosing the restaurant | Choisir le restaurant | 40 | |
+| | Sleepover with two friends | Soirée pyjama avec deux copains | 80 | |
+| | A day where I decide everything | Une journée où je décide de tout | 80 | |
+| | Decorating the bedroom | Décorer sa chambre | 80 | |
+| | Zoo or aquarium | Aller au zoo ou à l'aquarium | 80 | |
+| | A whole day alone with one parent | Une journée seul avec un parent | 80 | |
+| | Theme park | Aller au parc d'attractions | 120 | |
 
 ## Wishes
 

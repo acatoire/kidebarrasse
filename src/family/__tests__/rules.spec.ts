@@ -241,8 +241,8 @@ it('never lets a balance go below zero', () => {
 it('has a catalogue without two lines of the same id, and a short start', () => {
   const ids = [...baseChores([]), ...baseRewards()].map(({ id }) => id)
   expect(new Set(ids).size).toBe(ids.length)
-  expect(ids).toHaveLength(57)
-  expect(starterChores(['a'])).toHaveLength(7)
+  expect(ids).toHaveLength(74)
+  expect(starterChores(['a'])).toHaveLength(9)
   expect(starterRewards()).toHaveLength(6)
 })
 
