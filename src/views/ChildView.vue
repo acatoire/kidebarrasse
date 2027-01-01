@@ -285,6 +285,7 @@ h3 {
 main {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-start;
   gap: 1.75rem;
   padding: 1rem 1.25rem 2rem;
 }
@@ -304,13 +305,12 @@ main {
 
 .flasks {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(17.5rem, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(19.5rem, 100%), 1fr));
   gap: 1.5rem 0.75rem;
 }
 
 .chest {
   display: flex;
-  flex: 1;
   flex-wrap: wrap;
   align-items: center;
   align-content: center;
@@ -431,6 +431,19 @@ small {
 .sand {
   height: 2rem;
   background: var(--sand);
+}
+
+/* On a computer: room for both flasks side by side, and what one has stays in sight next to a long list */
+@media (width >= 84rem) {
+  .column:first-of-type {
+    position: sticky;
+    top: 1rem;
+    flex: 3 1 0;
+  }
+
+  .column:last-of-type {
+    flex: 2 1 0;
+  }
 }
 
 @media (width < 30rem) {
