@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, reactive } from 'vue'
+import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import ForecastChart from '@/components/ForecastChart.vue'
+import { balanceOf } from '@/family/rules'
 import { borrow, monthlyPart, save } from '@/money/forecast'
 import { useIdle } from '@/now'
 import router from '@/router'
@@ -15,34 +16,59 @@ const family = await useFamily()
 const isTheirs = session.value?.device?.childId === childId
 if (!isTheirs && forChildren.value) useIdle(180, () => router.replace({ name: 'dashboard' }))
 
-/** In euros, as on the sliders. It starts from the child's own figures. */
+/** In euros, as on the sliders. It starts from the child's own figures: the page of the child says the same. */
+interface Figures {
+  price: number
+  /** What is in the chest already. */
+  start: number
+  perMonth: number
+  rate: number
+  /** The most the interest gives in a month, as the parents decided. */
+  cap?: number
+}
 const pocket = family.value.pockets[childId]
 const within = (value: number, least: number, most: number) =>
-  Math.min(most, Math.max(least, Math.round(value)))
-const own = pocket && {
-  price: within((pocket.goal?.price ?? 6000) / 1000, 1, 100) * 10,
+  Math.min(most, Math.max(least, value))
+const own: Figures | undefined = pocket && {
+  price: within((pocket.goal?.price ?? 6000) / 100, 10, 1000),
+  start: within(balanceOf(family.value, childId).savings / 100, 0, 1000),
   perMonth: within((monthlyPart(pocket) || pocket.amount || 500) / 100, 1, 50),
   rate: within(pocket.rate, 0, 10),
+  cap: pocket.cap / 100,
 }
-const chosen = reactive(own ?? { price: 60, perMonth: 5, rate: 2 })
-const EXAMPLES = [
-  { name: 'Un casque', price: 30, perMonth: 5, rate: 2 },
-  { name: 'Un vélo', price: 250, perMonth: 10, rate: 2 },
-  { name: 'Une console', price: 500, perMonth: 20, rate: 2 },
-  { name: 'Sans intérêts', price: 60, perMonth: 5, rate: 0 },
-  { name: 'Un taux de fou', price: 60, perMonth: 5, rate: 10 },
+const chosen = ref<Figures>(own ?? { price: 60, start: 0, perMonth: 5, rate: 2 })
+const EXAMPLES: (Figures & { name: string })[] = [
+  ...(own ? [{ name: 'Mon coffre', ...own }] : []),
+  { name: 'Un casque', price: 30, start: 0, perMonth: 5, rate: 2 },
+  { name: 'Un vélo', price: 250, start: 0, perMonth: 10, rate: 2 },
+  { name: 'Une console', price: 500, start: 0, perMonth: 20, rate: 2 },
+  { name: 'Sans intérêts', price: 60, start: 0, perMonth: 5, rate: 0 },
+  { name: 'Un taux de fou', price: 60, start: 0, perMonth: 5, rate: 10 },
 ]
-const choose = ({ price, perMonth, rate }: (typeof EXAMPLES)[number]) =>
-  Object.assign(chosen, { price, perMonth, rate })
+const choose = (figures: Figures) => (chosen.value = { ...figures })
 
 const SHOWN = 60
-const cents = computed(() => ({
-  price: chosen.price * 100,
-  perMonth: chosen.perMonth * 100,
-  rate: chosen.rate,
-}))
+const inCents = (amount: number) => Math.round(amount * 100)
+const cents = computed(() => {
+  const { price, start, perMonth, rate, cap } = chosen.value
+  return {
+    price: inCents(price),
+    start: inCents(start),
+    perMonth: inCents(perMonth),
+    rate,
+    cap: cap === undefined ? undefined : inCents(cap),
+  }
+})
 const saving = computed(() => save(cents.value) ?? [])
-const loan = computed(() => borrow(cents.value))
+/** One borrows what is missing. */
+const missing = computed(() => Math.max(0, cents.value.price - cents.value.start))
+const loan = computed(() => borrow({ ...cents.value, price: missing.value }))
+/** The interest stops growing with the chest. */
+const isCapped = computed(
+  () =>
+    cents.value.cap !== undefined &&
+    (cents.value.price * chosen.value.rate) / 100 > cents.value.cap,
+)
 const length = computed(() =>
   Math.min(SHOWN, Math.max(6, saving.value.length, loan.value?.length ?? 0)),
 )
@@ -82,11 +108,15 @@ const cost = computed(() => loan.value?.at(-1)?.interest ?? 0)
   <main>
     <section class="settings" aria-label="Mes réglages">
       <label>
-        <span>Ce que je veux coûte <strong>{{ chosen.price }} €</strong></span>
+        <span>Ce que je veux coûte <strong>{{ inEuros(cents.price) }}</strong></span>
         <input v-model.number="chosen.price" type="range" min="10" max="1000" step="10" />
       </label>
       <label>
-        <span>Je mets chaque mois <strong>{{ chosen.perMonth }} €</strong></span>
+        <span>J'ai déjà <strong>{{ inEuros(cents.start) }}</strong></span>
+        <input v-model.number="chosen.start" type="range" min="0" max="1000" step="10" />
+      </label>
+      <label>
+        <span>Je mets chaque mois <strong>{{ inEuros(cents.perMonth) }}</strong></span>
         <input v-model.number="chosen.perMonth" type="range" min="1" max="50" step="1" />
       </label>
       <label>
@@ -109,18 +139,26 @@ const cost = computed(() => loan.value?.at(-1)?.interest ?? 0)
       <section>
         <h2>J'attends et j'épargne</h2>
         <p>
-          <strong>Je l'ai dans {{ inMonths(saving.length) }}.</strong><br />
-          Je mets {{ inEuros(saved.paid)
-          }}<template v-if="saved.interest">
-            et les intérêts ajoutent {{ inEuros(saved.interest) }}</template
-          >.
+          <template v-if="missing === 0"><strong>Je l'ai déjà !</strong></template>
+          <template v-else>
+            <strong>Je l'ai dans {{ inMonths(saving.length) }}.</strong><br />
+            Je mets {{ inEuros(saved.paid - cents.start)
+            }}<template v-if="cents.start"> en plus de mes {{ inEuros(cents.start) }}</template
+            ><template v-if="saved.interest">
+              et les intérêts ajoutent {{ inEuros(saved.interest) }}</template
+            >.
+          </template>
+          <small v-if="isCapped && cents.cap !== undefined">
+            Mes parents ajoutent au plus {{ inEuros(cents.cap) }} par mois.
+          </small>
         </p>
         <ForecastChart
+          v-if="missing"
           :months="saving"
           :price="cents.price"
           :length="length"
           :highest="highest"
-          paid-name="Ce que je mets"
+          paid-name="Mon argent"
           interest-name="Les intérêts que je gagne"
         />
       </section>
@@ -128,23 +166,28 @@ const cost = computed(() => loan.value?.at(-1)?.interest ?? 0)
         <h2>J'emprunte</h2>
         <p v-if="loan">
           <strong>Je l'ai tout de suite.</strong><br />
-          Je rends {{ inEuros(cents.price + cost) }} en {{ inMonths(loan.length)
-          }}{{ cost ? ` : ${inEuros(cost)} de plus que le prix` : ', rien de plus' }}.
+          <template v-if="missing === 0">Pas besoin d'emprunter.</template>
+          <template v-else>
+            J'emprunte {{ inEuros(missing) }}, et je rends {{ inEuros(missing + cost) }} en
+            {{ inMonths(loan.length)
+            }}{{ cost ? ` : ${inEuros(cost)} de plus` : ', rien de plus' }}.
+          </template>
         </p>
         <p v-else>
           <strong>Je l'ai tout de suite.</strong><br />
           Mais je n'ai jamais fini de rembourser.
         </p>
         <ForecastChart
-          v-if="loan"
+          v-if="loan && missing"
           :months="loan"
-          :price="cents.price"
+          :price="missing"
           :length="length"
           :highest="highest"
-          paid-name="Le prix que je rends"
+          price-name="Ce qui manque"
+          paid-name="Ce que je rends"
           interest-name="Les intérêts que je paie"
         />
-        <div v-else class="whirl">
+        <div v-else-if="!loan" class="whirl">
           <svg aria-hidden="true" viewBox="0 0 120 120">
             <path
               fill="none"
@@ -156,13 +199,13 @@ const cost = computed(() => loan.value?.at(-1)?.interest ?? 0)
           </svg>
           <p>
             <strong>C'est un tourbillon !</strong><br />
-            Le premier mois, {{ inEuros((cents.price * chosen.rate) / 100) }} d'intérêts s'ajoutent,
-            et je ne rends que {{ inEuros(cents.perMonth) }}. La dette ne descend jamais.
+            Le premier mois, {{ inEuros((missing * chosen.rate) / 100) }} d'intérêts s'ajoutent, et
+            je ne rends que {{ inEuros(cents.perMonth) }}. La dette ne descend jamais.
           </p>
         </div>
       </section>
     </div>
-    <p class="verdict">
+    <p v-if="missing" class="verdict">
       Attendre prend {{ inMonths(saving.length) }}. Ne pas attendre coûte
       {{ loan ? (cost ? inEuros(cost) : 'zéro euro') : 'bien trop cher' }}.
     </p>
