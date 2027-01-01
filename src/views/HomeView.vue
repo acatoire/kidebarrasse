@@ -15,6 +15,7 @@ import { hasAccounts } from '@/session'
       Les enfants aident à la maison, gagnent des goBilles et apprennent à gérer leur argent de
       poche.
     </p>
+    <RouterLink class="button dark" :to="{ name: 'about' }">Comment ça marche ?</RouterLink>
     <section class="panel">
       <h2>Essayer sans compte</h2>
       <p>

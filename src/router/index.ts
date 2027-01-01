@@ -113,6 +113,11 @@ const router = createRouter({
       meta: { needs: 'owner' },
     },
     {
+      path: '/infos',
+      name: 'about',
+      component: () => import('@/views/AboutView.vue'),
+    },
+    {
       path: '/confidentialite',
       name: 'privacy',
       component: () => import('@/views/PrivacyView.vue'),

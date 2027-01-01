@@ -75,6 +75,7 @@ function open(child: Child) {
         <template v-else>On y met ce qu'on vend d'occasion</template>
       </span>
     </RouterLink>
+    <RouterLink class="how" :to="{ name: 'about' }">Comment ça marche ?</RouterLink>
     <CodePad
       v-if="asked"
       :title="`Salut ${asked.firstName} !`"
@@ -157,6 +158,13 @@ main > :nth-child(3n + 2) {
   background: var(--sand);
   color: var(--wood);
   text-decoration: none;
+}
+
+.how {
+  padding-bottom: 0.7rem;
+  background: var(--sand);
+  color: var(--wood);
+  text-align: center;
 }
 
 .pot svg {

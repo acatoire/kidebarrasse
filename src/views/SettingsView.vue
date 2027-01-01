@@ -196,7 +196,10 @@ function erased() {
         </button>
       </section>
     </template>
-    <p><RouterLink class="light" :to="{ name: 'privacy' }">Confidentialité</RouterLink></p>
+    <p class="links">
+      <RouterLink class="light" :to="{ name: 'about' }">Comment ça marche ?</RouterLink>
+      <RouterLink class="light" :to="{ name: 'privacy' }">Confidentialité</RouterLink>
+    </p>
   </main>
 </template>
 
@@ -224,6 +227,12 @@ li {
   gap: 0.75rem;
   min-height: 3rem;
   border-top: 2px solid #cfe3e3;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
 }
 
 .light {

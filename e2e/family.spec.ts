@@ -84,10 +84,10 @@ test('two adults share a family, and one of them has a second one', async ({ bro
   await go(billie, 'Écran commun')
   await go(alix, 'Parent')
   await tick(alix, 'Sacha', 'Laver la voiture')
-  await expect(flask(billie, 'Sacha', 'goBilles')).toHaveText('15')
+  await expect(flask(billie, 'Sacha', 'goBilles')).toHaveText('4')
   await expect(flask(billie, 'Lou', 'goBilles')).toHaveText('0')
   await billie.reload()
-  await expect(flask(billie, 'Sacha', 'goBilles')).toHaveText('15')
+  await expect(flask(billie, 'Sacha', 'goBilles')).toHaveText('4')
 
   // Another family, kept apart
   await go(billie, 'Réglages')
@@ -96,7 +96,7 @@ test('two adults share a family, and one of them has a second one', async ({ bro
   await go(billie, 'Écran commun')
   await expect(flask(billie, 'Noé', 'goBilles')).toHaveText('0')
   await billie.getByRole('combobox', { name: 'Famille' }).selectOption('La tribu')
-  await expect(flask(billie, 'Sacha', 'goBilles')).toHaveText('15')
+  await expect(flask(billie, 'Sacha', 'goBilles')).toHaveText('4')
   await expect(alix.getByText('Chez Papi')).toHaveCount(0)
 })
 
@@ -115,7 +115,7 @@ test('the goal of the week counts right when two adults tick at the same time', 
 
   await go(alix, 'Écran commun')
   await expect(alix.getByRole('img', { name: '5 fois sur 5' })).toBeVisible()
-  await expect(flask(alix, 'Sacha', 'goBilles')).toHaveText('10')
+  await expect(flask(alix, 'Sacha', 'goBilles')).toHaveText('3')
 })
 
 test('a tablet without an account shows the family, reports and asks', async ({ browser }) => {
@@ -131,7 +131,7 @@ test('a tablet without an account shows the family, reports and asks', async ({ 
   await expect(alix.getByText('Tablette, tous les enfants')).toBeVisible()
 
   // The tablet goes on by itself. Lou says something is done, and asks for a film
-  await expect(flask(tablet, 'Lou', 'goBilles')).toHaveText('15')
+  await expect(flask(tablet, 'Lou', 'goBilles')).toHaveText('4')
   await tablet.getByRole('button', { name: 'Ouvrir la page de Lou' }).click()
   await tablet.getByRole('button', { name: 'Vider le lave-vaisselle' }).click()
   await tablet.getByRole('button', { name: /^Mettre ou débarrasser la table/ }).click()
@@ -147,7 +147,7 @@ test('a tablet without an account shows the family, reports and asks', async ({ 
   await upToDate(alix)
   await expect(tablet.getByRole('img', { name: '2 fois sur 5' })).toBeVisible()
   await tablet.getByRole('link', { name: "J'ai fini, on referme" }).click()
-  await expect(flask(tablet, 'Lou', 'goBilles')).toHaveText('13')
+  await expect(flask(tablet, 'Lou', 'goBilles')).toHaveText('3')
 
   // Taken out, it shows nothing more
   await go(alix, 'Réglages')
@@ -228,12 +228,22 @@ test('anyone can try a made-up family, and nothing is kept nor sent', async ({ p
   page.on('request', (request) => {
     if (!request.url().startsWith('http://localhost')) sent.push(request.url())
   })
-  await page.goto('/essai')
+  // What it is about can be read first, and again from inside
+  await page.goto('/infos')
+  await expect(page.getByRole('heading', { name: 'Comment ça marche ?' })).toBeVisible()
+  await page.getByRole('link', { name: 'Essayer sans compte' }).click()
   await expect(page.getByRole('heading', { name: '3 réponses à donner' })).toBeVisible()
+  await go(page, 'Réglages')
+  await page.getByRole('link', { name: 'Comment ça marche ?' }).click()
+  await expect(page.getByRole('heading', { name: 'Comment ça marche ?' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Essayer sans compte' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Retour' }).click()
+  await expect(page.getByRole('heading', { name: 'Réglages' })).toBeVisible()
+  await go(page, 'Parent')
   await page.getByRole('button', { name: 'Oui à tout' }).click()
   await tick(page, 'Lou', 'Laver la voiture')
   await go(page, 'Écran commun')
-  await expect(flask(page, 'Lou', 'goBilles')).toHaveText('28')
+  await expect(flask(page, 'Lou', 'goBilles')).toHaveText('17')
   expect(sent).toEqual([])
   expect(await page.evaluate(() => localStorage.length)).toBe(0)
   // Opened again, it starts from the beginning
