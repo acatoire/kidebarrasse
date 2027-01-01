@@ -236,6 +236,8 @@ li {
 }
 
 .light {
+  display: inline-block;
+  padding-block: 0.4rem;
   color: #fff;
 }
 </style>

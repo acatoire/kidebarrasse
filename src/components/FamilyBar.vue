@@ -143,6 +143,25 @@ select {
   display: none;
 }
 
+/* On a tablet standing, six pages on one line */
+@media (30rem <= width < 60rem) {
+  .tabs {
+    flex-wrap: nowrap;
+  }
+
+  .tabs a {
+    padding: 0 0.6rem;
+  }
+
+  .long {
+    display: none;
+  }
+
+  .short {
+    display: inline;
+  }
+}
+
 /* On a phone, the pages are at the bottom, under the thumb. The title of the page says where one is */
 @media (width < 30rem) {
   .bar {
@@ -183,7 +202,7 @@ select {
     min-height: 3.1rem;
     padding: 0;
     border-radius: 0.8rem;
-    font-size: 0.7rem;
+    font-size: clamp(0.68rem, 3.1vw, 0.78rem);
   }
 
   .long {

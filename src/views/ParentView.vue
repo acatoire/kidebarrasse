@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
+import AppIcon from '@/components/AppIcon.vue'
 import ChildTabs from '@/components/ChildTabs.vue'
 import CodePad from '@/components/CodePad.vue'
 import SeaHeader from '@/components/SeaHeader.vue'
@@ -110,8 +111,11 @@ async function tryTo(act: () => Promise<void>, done = '') {
   message.value = done
   try {
     await act()
-  } catch {
-    message.value = "Ça n'a pas marché. Vérifie ta connexion, puis réessaie."
+  } catch (error) {
+    const spent = error instanceof Error && error.message.startsWith('Below zero')
+    message.value = spent
+      ? `Ces ${family.value.currency} sont déjà dépensées.`
+      : "Ça n'a pas marché. Vérifie ta connexion, puis réessaie."
   }
 }
 // ── One more, one less
@@ -143,10 +147,35 @@ function takeAway(amount: number) {
 
 watch(chosen, () => {
   message.value = ''
+  latest.value = ''
   trouble.value = ''
 })
-const tick = ({ id, name }: Chore) =>
-  tryTo(() => store.tick(chosen.value, id), `${name} : noté pour ${nameOf(chosen.value)}.`)
+/** What was just noted, to take it back. */
+const latest = ref('')
+async function tick({ id, name }: Chore) {
+  latest.value = ''
+  await tryTo(
+    async () => {
+      latest.value = await store.tick(chosen.value, id)
+    },
+    `${name} : noté pour ${nameOf(chosen.value)}.`,
+  )
+}
+
+/** What counts today for this child, the last one first. */
+const noted = computed(() => {
+  const { chores, reports } = family.value
+  const day = dayOf(new Date())
+  return reports
+    .filter((one) => one.childId === chosen.value && one.status === 'confirmed' && one.day === day)
+    .map(({ id, choreId }) => ({ id, name: chores.find((one) => one.id === choreId)?.name ?? '' }))
+    .reverse()
+})
+async function undo(id: string) {
+  const name = noted.value.find((one) => one.id === id)?.name
+  latest.value = ''
+  await tryTo(() => store.undo(id), `${name} : annulé pour ${nameOf(chosen.value)}.`)
+}
 
 /** The code to take the phone back is chosen each time: nobody has to remember an old one. */
 const lending = ref(false)
@@ -212,6 +241,27 @@ function lendWith(code: string) {
           {{ chore.name }} <small>{{ worth(chore) }}</small>
         </button>
       </div>
+      <div class="said" aria-live="polite">
+        <span v-if="message">{{ message }}</span>
+        <button v-if="latest" type="button" class="outline" @click="undo(latest)">Annuler</button>
+      </div>
+      <details v-if="noted.length">
+        <summary>Noté aujourd'hui pour {{ nameOf(chosen) }} : {{ noted.length }}</summary>
+        <ul>
+          <li v-for="{ id, name } in noted" :key="id">
+            <p>{{ name }}</p>
+            <button
+              type="button"
+              class="outline icon"
+              :aria-label="`Annuler : ${name}`"
+              title="Annuler"
+              @click="undo(id)"
+            >
+              <AppIcon name="remove" />
+            </button>
+          </li>
+        </ul>
+      </details>
       <h3>Ça s'est mal passé ?</h3>
       <div class="troubles">
         <button
@@ -237,12 +287,8 @@ function lendWith(code: string) {
           −{{ n }}
         </button>
       </div>
-      <p aria-live="polite">
-        <template v-if="message">{{ message }}</template>
-        <template v-else-if="trouble && left < 5">
-          {{ nameOf(chosen) }} n'a que {{ left }} {{ family.currency }} de libre.
-        </template>
-        <template v-else>Choisis l'enfant, puis ce qui s'est passé.</template>
+      <p v-if="trouble && left < 5">
+        {{ nameOf(chosen) }} n'a que {{ left }} {{ family.currency }} de libre.
       </p>
     </section>
     <button type="button" class="lend" @click="lending = true">
@@ -367,6 +413,27 @@ h3 {
   font-weight: 700;
 }
 
+.said {
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+details li {
+  min-height: 3.2rem;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border-radius: 50%;
+}
+
 .byhand {
   display: flex;
   align-items: center;
@@ -414,11 +481,6 @@ h3 {
   border-radius: 1.75rem;
   background: none;
   color: #fff;
-  font-weight: 700;
-}
-
-[aria-live] {
-  min-height: 1.5rem;
   font-weight: 700;
 }
 

@@ -96,22 +96,27 @@ export const timesADay = ({ occasions }: DailyChore): number => Math.ceil((occas
 export const goalId = (childId: string, choreId: string, week: Day) =>
   `goal:${childId}:${choreId}:${week}`
 
+/** What a week gives for a goal reached this many times. */
+const bonusAt = ({ steps }: DailyChore, done: number): number =>
+  steps.filter(({ times }) => times <= done).at(-1)?.bonus ?? 0
+
 /** What a goal earns now that the chore was done this many times, on top of what the week already gave. */
 export function goalLine(
+  reportId: string,
   childId: string,
   chore: DailyChore,
   week: Day,
   { done, credited }: { done: number; credited: number },
   act: Act,
 ): Line | null {
-  const reached = chore.steps.filter(({ times }) => times <= done).at(-1)
-  if (!reached || reached.bonus <= credited) return null
+  const bonus = bonusAt(chore, done)
+  if (bonus <= credited) return null
   return {
     ...NOTHING,
     ...act,
-    id: `${goalId(childId, chore.id, week)}:${reached.times}`,
+    id: `${goalId(childId, chore.id, week)}:${reportId}`,
     childId,
-    goBilles: reached.bonus - credited,
+    goBilles: bonus - credited,
     reason: chore.name,
   }
 }
@@ -124,6 +129,33 @@ export const extraLine = (reportId: string, childId: string, chore: Chore, act: 
   goBilles: chore.kind === 'extra' ? chore.price : 0,
   reason: chore.name,
 })
+
+/** What is taken back from a goal when one of its times did not count after all, `done` being what is left. */
+export function undoGoalLine(
+  reportId: string,
+  childId: string,
+  chore: DailyChore,
+  week: Day,
+  { done, credited }: { done: number; credited: number },
+  act: Act,
+): Line | null {
+  const lost = credited - bonusAt(chore, done)
+  if (lost <= 0) return null
+  const id = `${goalId(childId, chore.id, week)}:undo:${reportId}`
+  return { ...NOTHING, ...act, id, childId, goBilles: -lost, reason: undone(chore.name) }
+}
+
+/** The same for an extra, whose price may have changed since: what it earned is in its own line. */
+export const undoExtraLine = (earned: Line, reportId: string, act: Act): Line => ({
+  ...NOTHING,
+  ...act,
+  id: `undo:${reportId}`,
+  childId: earned.childId,
+  goBilles: -earned.goBilles,
+  reason: undone(earned.reason),
+})
+
+const undone = (reason: string) => `Annulé : ${reason}`.slice(0, 60)
 
 export const requestLine = ({ id, childId, name, price }: Request, act: Act): Line => ({
   ...NOTHING,
@@ -143,12 +175,39 @@ function credit(book: Book, { id, childId, choreId, day }: Report, act: Act): Bo
   if (chore.kind === 'extra') return addLine(book, extraLine(id, childId, chore, act))
   const week = weekOf(day)
   if (!chore.childIds.includes(childId) || isPaused(book, childId, week)) return book
-  const credited = book.lines
+  const credited = creditedFor(book, childId, choreId, week)
+  const done = timesDone(book, childId, choreId, week)
+  const line = goalLine(id, childId, chore, week, { done, credited }, act)
+  return line ? addLine(book, line) : book
+}
+
+const creditedFor = (book: Book, childId: string, choreId: string, week: Day): number =>
+  book.lines
     .filter((line) => line.id.startsWith(`${goalId(childId, choreId, week)}:`))
     .reduce((sum, { goBilles }) => sum + goBilles, 0)
-  const done = timesDone(book, childId, choreId, week)
-  const line = goalLine(childId, chore, week, { done, credited }, act)
-  return line ? addLine(book, line) : book
+
+/** A chore that was noted by mistake: it no longer counts, and what it earned goes back. */
+export function undo(book: Book, reportId: string, act: Act): Book {
+  const { childId, choreId, day, status } = find(book.reports, reportId)
+  if (status !== 'confirmed') return book
+  const chore = find(book.chores, choreId)
+  const next = {
+    ...book,
+    reports: book.reports.map((one) =>
+      one.id === reportId ? { ...one, status: 'refused' as const } : one,
+    ),
+  }
+  if (chore.kind === 'extra') {
+    const earned = book.lines.find(({ id }) => id === `report:${reportId}`)
+    return earned ? addLine(next, undoExtraLine(earned, reportId, act)) : next
+  }
+  const week = weekOf(day)
+  const left = {
+    done: timesDone(next, childId, choreId, week),
+    credited: creditedFor(book, childId, choreId, week),
+  }
+  const line = undoGoalLine(reportId, childId, chore, week, left, act)
+  return line ? addLine(next, line) : next
 }
 
 /** A child says that a chore is done. */

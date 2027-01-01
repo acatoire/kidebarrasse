@@ -343,10 +343,15 @@ describe('chores and rewards', () => {
     await assertFails(updateDoc(doc(device('tablet'), 'families/one'), { monthGoal: 50 }))
   })
 
-  it('keeps the first answer', async () => {
+  it('keeps the first answer, unless an adult takes back a mistake', async () => {
+    await link(as('alix'), 'one', 'tablet')
+    const tablet = doc(device('tablet'), 'families/one/reports/r')
     await assertSucceeds(setDoc(at('reports/r'), report()))
     await assertSucceeds(updateDoc(at('reports/r'), { status: 'confirmed' }))
-    await assertFails(updateDoc(at('reports/r'), { status: 'refused' }))
+    await assertFails(updateDoc(at('reports/r'), { status: 'waiting' }))
+    await assertFails(updateDoc(tablet, { status: 'refused' }))
+    await assertSucceeds(updateDoc(at('reports/r'), { status: 'refused' }))
+    await assertFails(updateDoc(at('reports/r'), { status: 'confirmed' }))
     await setDoc(at('reports/other'), report())
     await assertFails(updateDoc(at('reports/other'), { status: 'confirmed', childId: 'lou' }))
   })
@@ -369,6 +374,13 @@ describe('chores and rewards', () => {
     await assertSucceeds(setDoc(at('goals/g'), goal(2, 0)))
     await assertFails(setDoc(at('goals/g'), goal(4, 4)))
     await assertFails(setDoc(at('goals/g'), { ...goal(3, 0), childId: 'lou' }))
+    // One time was a mistake: one less, and no more goBilles for it
+    await assertFails(setDoc(at('goals/g'), goal(0, 0)))
+    await assertFails(setDoc(at('goals/g'), goal(1, 4)))
+    await assertSucceeds(setDoc(at('goals/g'), goal(1, 0)))
+    await assertSucceeds(setDoc(at('goals/g'), goal(0, 0)))
+    await assertFails(setDoc(at('goals/g'), goal(-1, 0)))
+    await assertSucceeds(setDoc(at('goals/g'), goal(1, 0)))
   })
 })
 

@@ -39,7 +39,13 @@ function add() {
       />
       <small>3 chiffres, ou rien. Pour qu'un frère ou une sœur ne réponde pas à sa place.</small>
     </label>
-    <button v-if="children.length > 1" type="button" class="outline" @click="children.splice(i, 1)">
+    <button
+      v-if="children.length > 1"
+      type="button"
+      class="outline"
+      :aria-label="`Retirer : ${child.firstName}`"
+      @click="children.splice(i, 1)"
+    >
       Retirer
     </button>
   </fieldset>
@@ -68,10 +74,6 @@ function add() {
 .animals label:has(:checked) {
   border-color: var(--water);
   background: var(--sky);
-}
-
-.animals label:has(:focus-visible) {
-  outline: 4px solid #f2b632;
 }
 
 .animals input {

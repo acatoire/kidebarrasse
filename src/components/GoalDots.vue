@@ -23,16 +23,16 @@ span {
 }
 
 i {
-  width: 18px;
-  height: 18px;
+  width: var(--dot-size, 18px);
+  height: var(--dot-size, 18px);
   border: 3px solid var(--dot, var(--mist));
   border-radius: 50%;
 }
 
 /* The times that give a bonus */
 .bonus {
-  width: 26px;
-  height: 26px;
+  width: var(--bonus-size, 26px);
+  height: var(--bonus-size, 26px);
 }
 
 .filled {

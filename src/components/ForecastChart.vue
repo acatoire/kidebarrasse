@@ -4,13 +4,23 @@ import { computed, ref } from 'vue'
 import type { Month } from '@/money/forecast'
 import { inEuros } from '@/words'
 
-const { months, price, length, highest, paidName, interestName } = defineProps<{
+const {
+  months,
+  price,
+  length,
+  highest,
+  priceName = 'Le prix',
+  paidName,
+  interestName,
+} = defineProps<{
   months: Month[]
   /** The line to reach, or to compare with. In cents, like the rest. */
   price: number
   /** How many months the chart shows, to put two of them side by side. */
   length: number
   highest: number
+  /** What the line is. */
+  priceName?: string
   paidName: string
   interestName: string
 }>()
@@ -77,7 +87,7 @@ const read = computed(() => {
         </div>
       </div>
       <div class="price" :style="{ bottom: `${height(price) + 28}px` }">
-        <span>Le prix : {{ inEuros(price) }}</span>
+        <span>{{ priceName }} : {{ inEuros(price) }}</span>
       </div>
       <span
         v-for="month in monthTicks"

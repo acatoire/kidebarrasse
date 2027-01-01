@@ -59,6 +59,10 @@ screen: if it takes longer, the app will not last a month.
 An adult who ticks a chore directly has nothing to confirm. Each button says what the chore is worth: its price,
 or how far the goal is from its next bonus. They can also add one goBille or take one away by hand.
 
+**A mistake can be taken back** the same day: what the adult just noted has an "Annuler" next to it, and the page lists
+what counts today for the child. The goal goes back one step, and what the chore earned leaves the flask, unless it is
+spent already.
+
 **When it goes wrong**, an adult takes goBilles away: 1, 3 or 5, for something silly, a tantrum or a bad mark. Never more
 than the child has free: what is set aside for a reward stays. The reason is written in the history of the bank.
 
@@ -234,6 +238,9 @@ Sunday are special to a child: they have a starfish, a boat and the sun instead 
   the pieces, so one marble is one goBille and one coin is one euro, and their size follows: few coins are large ones in
   one stack, many are small ones in three. Only beyond 112 goBilles or 100 € is a piece worth 2, 5 or 10, and under 12 €,
   a coin is worth cents. The value is written next to the flask.
+- **It holds on one screen** on a tablet, lying or standing, for two children with eight goals each.
+- **A tablet stays on by day**, from 7 to 21, while it shows the shared screen: a linked one, or one where an adult is signed
+  in. At night, it may sleep.
 - The number is always written next to the flask, and each mark has a picture: a child who cannot read yet understands it.
 
 ### The others
@@ -244,7 +251,7 @@ Sunday are special to a child: they have a starfish, a boat and the sun instead 
 | Child's page | Everyone | The dashboard of one child, with "I did it" and "I would like…" |
 | Child mode | Child, on a parent's phone | The child's page, without settings or confirmation. Leaving it asks for a code that the adult chooses when lending the phone |
 | Bank | Adult | Pocket money, other lines, savings and their rate, history. The child on screen stays written at the top |
-| Simulator | Everyone | Playing with savings and loans, with made-up amounts and rates |
+| Simulator | Everyone | Playing with savings and loans, from what is in the child's own chest, or with made-up amounts and rates |
 | Catalogue | Adult | Chores, goals, rewards and prices: pick, change, add |
 | Prices | Adult | All the prices of one kind on one screen, to compare them, change one, or add an idea at the right price |
 | How it works | Anyone, signed in or not (`/infos`) | The whole idea in six pictures, for a child who reads alone. What parents want to know is folded at the end |

@@ -49,7 +49,7 @@ li {
   border: 2px solid var(--water);
   border-radius: 50%;
   color: var(--water);
-  font-size: calc(var(--size) * 0.5);
+  font-size: calc(var(--size) * 0.58);
   font-weight: 700;
   line-height: 1;
 }

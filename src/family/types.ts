@@ -216,8 +216,10 @@ export interface FamilyStore {
   sell(item: Pick<PotItem, 'name' | 'childId'> & { id?: string }, amount: number): Promise<void>
   /** Takes money out of the family pot. Fails when there is not enough. */
   spend(name: string, amount: number): Promise<void>
-  /** Says that a chore is done: nothing to confirm. */
-  tick(childId: string, choreId: string): Promise<void>
+  /** Says that a chore is done: nothing to confirm. Gives the id to undo it. */
+  tick(childId: string, choreId: string): Promise<string>
+  /** A chore was noted by mistake. Fails when what it earned is spent already. */
+  undo(reportId: string): Promise<void>
   /** Confirms chores and swear words, or accepts rewards. The first answer stands. */
   accept(ids: string[]): Promise<void>
   /** Adds or takes away. Fails when something would go below zero. */
