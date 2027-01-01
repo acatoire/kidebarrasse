@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import SeaHeader from '@/components/SeaHeader.vue'
 import { contact } from '@/contact'
+import { hasPush } from '@/notifications/push'
 </script>
 
 <template>
@@ -33,6 +34,10 @@ import { contact } from '@/contact'
           nombre de gros mots.
         </li>
         <li><strong>Les appareils reliés</strong> : un nom et un numéro au hasard.</li>
+        <li v-if="hasPush">
+          <strong>Les appareils prévenus</strong> : si tu actives les notifications, l'adresse
+          technique de ton téléphone ou de ton ordinateur.
+        </li>
       </ul>
       <p>
         Jamais demandés : le nom de famille, la date de naissance, une photo, l'adresse ou la
@@ -55,6 +60,13 @@ import { contact } from '@/contact'
         adultes et l'identité des appareils sont gérés par Firebase Authentication, un service de
         Google aux États-Unis. Le site est hébergé par OVH, en France, qui note les adresses des
         visites, comme tout hébergeur.
+      </p>
+      <p v-if="hasPush">
+        Les notifications sont préparées et envoyées par Cloudflare, dont les serveurs sont répartis
+        dans le monde : il garde l'adresse technique des appareils prévenus, et rien sur la famille.
+        Les messages, comme « Sacha a fini une tâche », passent par le service de ton navigateur
+        (Google, Apple, Mozilla ou Microsoft), chiffrés : lui ne peut pas les lire. Désactiver les
+        notifications, te déconnecter ou supprimer ton compte efface cette adresse.
       </p>
       <p>
         Tout est gardé jusqu'à ce qu'un adulte l'efface. Retirer un enfant efface ce qui est à lui.

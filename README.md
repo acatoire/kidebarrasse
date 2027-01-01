@@ -63,6 +63,23 @@ The stack is Vue 3, Vite, TypeScript and Firebase: see [the stack note](docs/res
 - **Personal data**: the privacy page (`src/views/PrivacyView.vue`) says what is kept, who sees it and for how long. It has
   to stay true: change it with the code.
 
+## Notifications
+
+Adults are told that a child finished a chore or asks for something, even with the app closed: `worker/`, a Cloudflare Worker
+on the free plan (100,000 calls a day, then errors, never a bill; no bank card).
+
+- **Each adult turns them on for each of their devices**, in the settings. On an iPhone, the app has to be on the home screen
+  first.
+- **The Worker has no access to the database.** The app calls it after a child reported or asked, with the token of that
+  device: the Worker reads what was written as that device, and believes it, not the call. It keeps the addresses of the
+  adults' devices, and nothing else. Without it, the app works the same: what waits is on the page of the parents.
+- **One notification for each family**, that fills up in silence: `public/push.js`, added to the service worker.
+- **To set it up, once**: `npx wrangler login`, `npm run worker:deploy`, which also creates the store of the devices, then
+  `npm run worker:key`. Then put the address that the deployment gives in the repository variable `VITE_PUSH_URL`: until
+  then, the app says nothing about notifications.
+- **When `worker/` changes**: `npm run worker:deploy`. Merging does not deploy it.
+- **Tests**: `worker/test/` for the Worker alone, and `npm run test:e2e` plays it with the real access rules.
+
 ## Deploy
 
 Every push to `main` runs the checks, then publishes `dist/` over SFTP in the folder `www/kidebarrasse`

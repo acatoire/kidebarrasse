@@ -1,7 +1,16 @@
 import { watch } from 'vue'
 import { createRouter, createWebHistory, type RouteLocationNormalized } from 'vue-router'
 
-import { adult, forChildren, nextPage, restore, session, startDemo } from '@/session'
+import {
+  adult,
+  forChildren,
+  isIn,
+  nextPage,
+  openFamily,
+  restore,
+  session,
+  startDemo,
+} from '@/session'
 import HomeView from '@/views/HomeView.vue'
 
 declare module 'vue-router' {
@@ -152,6 +161,12 @@ function isOpen({ name, meta }: RouteLocationNormalized): boolean {
 
 router.beforeEach(async (to) => {
   await restore()
+  // From a notification, which may be about another family than the last one
+  const { famille, ...query } = to.query
+  if (typeof famille === 'string') {
+    if (!forChildren.value && isIn(famille)) await openFamily(famille)
+    return { path: to.path, query, replace: true }
+  }
   if (!isOpen(to)) return { name: nextPage.value }
 })
 

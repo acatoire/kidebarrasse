@@ -25,6 +25,16 @@ export function useIdle(seconds: number, act: () => void): void {
   })
 }
 
+/** Does something when this page shows, then each time one comes back to it from another app. */
+export function useSeen(act: () => void): void {
+  const look = () => {
+    if (document.visibilityState === 'visible') act()
+  }
+  look()
+  document.addEventListener('visibilitychange', look)
+  onScopeDispose(() => document.removeEventListener('visibilitychange', look))
+}
+
 /** By day, between these two hours. At night, a screen in the living room may sleep. */
 const DAY = [7, 21] as const
 

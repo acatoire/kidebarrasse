@@ -267,9 +267,16 @@ in daylight and in the evening.
 
 ## 10. Notifications
 
-- **Adults**: a chore to confirm, a reward asked for, the end of a timer.
-- **At most a few a day**: chores to confirm are grouped in one evening message, at a time the family chooses. A reward
-  is announced at once, since the child is waiting. **(proposal)**
+- **Adults** are told of what waits for them: a chore to confirm, a reward asked for, something to sell, a swear word. Not
+  the one on whose phone it happened.
+- **One notification for each family, that fills up**, rather than one message per chore, which would kill the app. It rings
+  for the first thing, then in silence for the next ones, until an adult looks. A reward rings each time, since the
+  child is waiting. This replaces the evening message planned at first: nothing has to run on a schedule, and nothing
+  about the family has to be kept elsewhere.
+- **Each adult turns them on for each of their devices**, in the settings or from the offer on their page, which a "no"
+  takes away for good.
+- Touching it opens the page where one answers. Opening that page takes it away.
+- The end of a timer is not told yet: nobody writes anything at that moment.
 - On an iPhone, notifications work only once the app is on the home screen.
 
 ## 11. Children's data
@@ -295,7 +302,8 @@ along the way:
   child, not a determined teenager.
 - **Pocket money on the right day.** Firebase's free plan runs nothing on a schedule. The app can add the missing
   payments when someone opens it, each with its real date, and never twice.
-- **The evening message** does need something that runs on a schedule, outside Firebase.
+- **Notifications** need something that answers outside Firebase, whose free plan runs no code: a small Cloudflare Worker,
+  which has no access to the database of its own.
 - **History first.** Balances come from a list of lines, never edited. Loans can then be added without changing the rest.
 
 **The repository is public**: the database rules can be read by anyone, so they must be tested. No key, password or
@@ -308,14 +316,13 @@ and timers, pocket money, savings with their rate and its limit, the shared scre
 linked devices, a phone lent to a child, and erasing everything. What was a **(proposal)** above was built that way, unless
 it is in this list:
 
-- **Notifications** ([section 10](#10-notifications)) are not there. An adult sees what is waiting when they open the app.
 - An adult cannot give a date when they accept a reward.
 - The currency has a name of its own, but always looks like marbles.
 - Loans exist in the simulator only.
 
 **Later**
 
-- **Notifications**: one message in the evening for the chores, one at once for a reward.
+- **Notifications** for the end of a timer, or for a child.
 - **Ideas from other families**: see [section 6](#6-the-catalogue).
 - **Loans, in euros**: asked for by the child, accepted by an adult, paid back from each payment by a share fixed at the
   start, so that the child always receives something. One at a time, up to about three months of pocket money. The adult

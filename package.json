@@ -19,11 +19,14 @@
     "check": "run-s format:check lint type-check test build-only",
     "test:rules": "node tests/with-emulators.mjs firestore \"vitest run --config tests/rules/vitest.config.ts\"",
     "test:e2e": "node tests/with-emulators.mjs auth,firestore \"playwright test\"",
-    "dev:emulators": "node tests/with-emulators.mjs auth,firestore vite"
+    "dev:emulators": "node tests/with-emulators.mjs auth,firestore vite",
+    "worker:key": "node worker/make-key.mjs",
+    "worker:deploy": "npx --yes wrangler@4.177.0 deploy --config worker/wrangler.toml"
   },
   "dependencies": {
     "@fontsource/atkinson-hyperlegible": "^5.0.0",
     "@fontsource/lilita-one": "^5.0.0",
+    "@pushforge/builder": "^2.0.5",
     "firebase": "^13.5.1",
     "uqr": "^0.1.3",
     "vue": "^3.5.47",

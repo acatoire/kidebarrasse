@@ -45,6 +45,7 @@ jobs:
           VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
           VITE_CONTACT_NAME: ${{ secrets.VITE_CONTACT_NAME }}
           VITE_CONTACT_EMAIL: ${{ secrets.VITE_CONTACT_EMAIL }}
+          VITE_PUSH_URL: ${{ vars.VITE_PUSH_URL }}
       - name: Publish over SFTP
         run: >-
           python3 tools/deploy-sftp.py dist www/kidebarrasse
