@@ -82,6 +82,10 @@ export default {
         return answer(204)
       }
       if (route === 'POST /waiting') return answer(200, { sent: await tell(env, uid, token, body) })
+      if (route === 'POST /test') {
+        await accountOf(env, uid, token)
+        return answer(200, { sent: await test(env, uid, body?.endpoint) })
+      }
       return answer(404)
     } catch (error) {
       if (error instanceof Refused) return answer(403)
@@ -178,12 +182,23 @@ async function tell(env: Env, uid: string, token: string, body: Record<string, u
   return results.filter(Boolean).length
 }
 
+/** Sends someone a message to the device they hold, to hear whether it rings. Never to the device of someone else. */
+async function test(env: Env, uid: string, endpoint: unknown): Promise<number> {
+  const device = (await devicesOf(env, uid)).find((one) => one.endpoint === endpoint)
+  if (!device) return 0
+  const body = 'Kidébarrasse peut te prévenir sur cet appareil.'
+  return Number(await send(env, uid, device, { title: 'Ça marche !', body, urgent: true }))
+}
+
+/** What public/push.js shows. A test has no line to add to what waits, and is about no family. */
+type Payload = (Message & { familyId: string }) | Pick<Message, 'title' | 'body' | 'urgent'>
+
 /** Encrypted for this device: the service of the browser carries it without reading it. */
 async function send(
   env: Env,
   adultId: string,
   device: PushSubscription,
-  payload: Message & { familyId: string },
+  payload: Payload,
 ): Promise<boolean> {
   const { endpoint, headers, body } = await buildPushHTTPRequest({
     privateJWK: env.VAPID_PRIVATE_KEY,

@@ -52,9 +52,15 @@ async function currentState(): Promise<State> {
   return (await found.pushManager.getSubscription()) ? 'on' : 'off'
 }
 
-/** Call it straight from a click: the browser asks the person, and only then. */
-export async function turnOn(): Promise<void> {
-  if ((await Notification.requestPermission()) !== 'granted') return readPushState()
+/**
+ * Call it straight from a click: the browser asks the person, and only then. False when it was not allowed: the person said
+ * no, or the phone keeps the browser from asking.
+ */
+export async function turnOn(): Promise<boolean> {
+  if ((await Notification.requestPermission()) !== 'granted') {
+    await readPushState()
+    return false
+  }
   const { key } = (await (await call('GET', '/key')).json()) as { key: string }
   const { pushManager } = await navigator.serviceWorker.ready
   const subscription = await pushManager.subscribe({
@@ -70,6 +76,21 @@ export async function turnOn(): Promise<void> {
   } finally {
     await readPushState()
   }
+  return true
+}
+
+/** Sends a real notification to this device, all the way through the Worker and the service of the browser. */
+export async function tryOut(): Promise<void> {
+  const subscription = await (await registration())?.pushManager.getSubscription()
+  if (!subscription) throw new Error('This device is not turned on')
+  const send = async () => {
+    const answer = await call('POST', '/test', { endpoint: subscription.endpoint })
+    return ((await answer.json()) as { sent: number }).sent > 0
+  }
+  if (await send()) return
+  // The Worker no longer knows this device: it gets its address again
+  await call('PUT', '/device', subscription.toJSON())
+  if (!(await send())) throw new Error('The test was not sent')
 }
 
 /** For this device; for all those of the person when they delete their account. */

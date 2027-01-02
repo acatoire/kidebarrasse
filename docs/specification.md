@@ -282,7 +282,8 @@ in daylight and in the evening.
   takes away for good.
 - Touching it opens the page where one answers. Opening that page takes it away.
 - **Once refused, the app may not ask again**: only the settings of the browser or of the phone can change it. A page
-  (`/notifications`, open to anyone) says how, starting with the device it is read on.
+  (`/notifications`, open to anyone) says how, starting with the device it is read on. Its buttons make the browser ask,
+  say when it did not, and send a real notification to this device only.
 - The end of a timer is not told yet: nobody writes anything at that moment.
 - On an iPhone, notifications work only once the app is on the home screen.
 

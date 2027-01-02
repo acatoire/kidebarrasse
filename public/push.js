@@ -4,17 +4,17 @@
 const LISTED = 5
 
 // One notification for each family, that fills up: a child who did five chores must not make a phone ring five times.
-// It rings again only for a child who waits for an answer.
+// It rings again only for a child who waits for an answer. A test is about no family, and stands alone.
 async function show({ title, body, line, urgent, familyId }) {
-  const tag = `family-${familyId}`
-  const [open] = await self.registration.getNotifications({ tag })
+  const tag = familyId ? `family-${familyId}` : 'test'
+  const [open] = familyId ? await self.registration.getNotifications({ tag }) : []
   const lines = [line, ...(open?.data.lines ?? [])]
   const isAlone = lines.length === 1
   await self.registration.showNotification(isAlone ? title : `${lines.length} choses t'attendent`, {
     body: isAlone ? body : lines.slice(0, LISTED).join('\n'),
     tag,
     renotify: urgent,
-    data: { lines, url: `/parent?famille=${familyId}` },
+    data: { lines, url: familyId ? `/parent?famille=${familyId}` : '/notifications' },
     icon: '/icon-192.png',
   })
 }

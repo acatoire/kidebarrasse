@@ -197,6 +197,18 @@ describe('the Worker', () => {
     expect(pushed).toEqual([other.endpoint])
   })
 
+  it('sends a test to the device one holds, and to no other', async () => {
+    const other = { ...device, endpoint: 'https://fcm.googleapis.com/fcm/send/billie' }
+    await call('PUT', '/device', 'alix', device)
+    await call('PUT', '/device', 'billie', other)
+    const test = async (uid: string, endpoint?: string) =>
+      (await call('POST', '/test', uid, { endpoint })).json()
+    expect(await test('alix', device.endpoint)).toEqual({ sent: 1 })
+    expect(await test('alix', other.endpoint)).toEqual({ sent: 0 })
+    expect(await test('alix')).toEqual({ sent: 0 })
+    expect(pushed).toEqual([device.endpoint])
+  })
+
   it('serves the family only, about what is there', async () => {
     await call('PUT', '/device', 'alix', device)
     expect(await tell('eve')).toBe(403)

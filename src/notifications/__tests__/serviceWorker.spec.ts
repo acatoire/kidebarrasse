@@ -92,6 +92,19 @@ it('keeps two families apart', async () => {
   expect(shown.map(({ data }) => data.url)).toEqual(['/parent?famille=one', '/parent?famille=two'])
 })
 
+it('shows a test alone, and rings each time', async () => {
+  await push('Sacha : Mettre la table')
+  const test = { title: 'Ça marche !', body: 'Bravo', line: undefined, familyId: undefined }
+  await push('', { ...test, urgent: true })
+  await push('', { ...test, urgent: true })
+  expect(shown).toHaveLength(2)
+  expect(shown[1]).toMatchObject({
+    title: 'Ça marche !',
+    renotify: true,
+    data: { url: '/notifications' },
+  })
+})
+
 it('opens the page of the parents, in the app when it is there already', async () => {
   let isClosed = false
   const notification = { data: { url: '/parent?famille=one' }, close: () => (isClosed = true) }
