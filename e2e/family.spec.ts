@@ -162,6 +162,7 @@ test('the phone of an adult is told what a child does on the tablet', async ({
   })
   await alix.getByRole('button', { name: 'Activer sur cet appareil' }).click()
   await expect(alix.getByText("Le navigateur n'a pas donné l'autorisation")).toBeVisible()
+  await expect(alix.getByText('Active Afficher les notifications, comme ici')).toBeVisible()
   await alix.evaluate(() => localStorage.removeItem('test:silent'))
   await alix.getByRole('button', { name: 'Activer sur cet appareil' }).click()
   await alix.getByRole('button', { name: "M'envoyer un essai" }).click()

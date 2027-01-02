@@ -39,7 +39,7 @@ const allow = () =>
   change(async () =>
     (await turnOn())
       ? ''
-      : "Le navigateur n'a pas donné l'autorisation. S'il ne t'a rien demandé, il est bloqué dans les paramètres du téléphone.",
+      : "Le navigateur n'a pas donné l'autorisation. S'il ne t'a rien demandé, c'est le téléphone qui bloque.",
   )
 const test = () =>
   change(async () => {

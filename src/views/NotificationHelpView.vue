@@ -21,6 +21,8 @@ const here = placeOf({
 })
 const browser = browserOf(userAgent, 'brave' in navigator)
 const phoneBrowser = here === 'android' ? browser : 'ton navigateur'
+/** As the phone lists it. */
+const site = location.host
 
 const NAMES: Record<Place, string> = {
   android: 'Sur Android, dans le navigateur',
@@ -86,10 +88,24 @@ const leave = () =>
             Tu ne trouves pas l'icône ? Passe par le menu <b>⋮</b> du navigateur, puis
             <b>Commandes du site</b> ou <b>Paramètres des sites</b>.
           </p>
+          <h3>Il ne te demande rien, ou c'est toujours bloqué ?</h3>
+          <p>C'est Android qui bloque. Il a son propre interrupteur pour chaque site.</p>
+          <ol>
+            <li>
+              Ouvre les <b>Paramètres</b> du téléphone, puis <b>Notifications</b> et
+              <b>Notifications des applis</b>.
+            </li>
+            <li>Touche {{ phoneBrowser }}, et vérifie que ses notifications sont activées.</li>
+            <li>Plus bas, sous <b>Sites</b>, touche <b>{{ site }}</b>.</li>
+            <li>Active <b>Afficher les notifications</b>, comme ici :</li>
+          </ol>
+          <div class="screen" aria-hidden="true">
+            <p>{{ site }}</p>
+            <div>Afficher les notifications <i></i></div>
+          </div>
           <p>
-            <strong>Il ne te demande rien ?</strong> Le téléphone bloque
-            {{ phoneBrowser }} lui-même. Ouvre les <b>Paramètres</b> du téléphone, puis
-            <b>Notifications</b>, <b>Notifications des applis</b>, et active {{ phoneBrowser }}.
+            Si Android te laisse choisir, prends <b>Par défaut</b> : en <b>Silencieux</b>, rien ne
+            sonne. Puis reviens ici, et touche <b>Activer sur cet appareil</b>.
           </p>
         </template>
 
@@ -176,6 +192,62 @@ details {
 details p,
 details ol {
   margin-bottom: 0.75rem;
+}
+
+h3 {
+  margin: 0.5rem 0;
+  font-size: 1.05rem;
+}
+
+/* The screen of Android, with its switch on */
+.screen {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 21rem;
+  margin: 0.25rem auto 1rem;
+  padding: 1rem;
+  border-radius: 1.25rem;
+  background: #141b1c;
+  color: #dfe5e6;
+}
+
+.screen p {
+  margin: 0;
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+.screen div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  border-radius: 2rem;
+  background: #265a60;
+  color: #c3f2f7;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.screen i {
+  position: relative;
+  flex: none;
+  width: 3rem;
+  height: 1.75rem;
+  border-radius: 1rem;
+  background: #9fe3ea;
+}
+
+.screen i::after {
+  position: absolute;
+  top: 0.2rem;
+  right: 0.2rem;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 50%;
+  background: #0d4a50;
+  content: '';
 }
 
 /* As the browser draws it */
