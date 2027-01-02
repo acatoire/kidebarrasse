@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
 
 import AppIcon from '@/components/AppIcon.vue'
 import NotificationSettings from '@/components/NotificationSettings.vue'
@@ -7,7 +8,7 @@ import SeaHeader from '@/components/SeaHeader.vue'
 import { browserOf, placeOf, type Place } from '@/notifications/place'
 import { hasPush } from '@/notifications/push'
 import router from '@/router'
-import { adult, forChildren, nextPage } from '@/session'
+import { adult, forChildren, nextPage, session } from '@/session'
 
 // How to allow the notifications, and above all how to allow them again: once refused, only the settings of the browser
 // or of the phone can. The names of the menus are those of Google's and Apple's own help, in French
@@ -46,13 +47,20 @@ const leave = () =>
     </div>
   </SeaHeader>
   <main class="page">
-    <NotificationSettings v-if="hasPush && adult && !forChildren" help />
+    <template v-if="hasPush">
+      <NotificationSettings v-if="adult && !forChildren" help />
+      <section v-else class="panel">
+        <h2>Sur cet appareil</h2>
+        <p>Connecte-toi comme parent : un bouton pour les activer apparaîtra ici.</p>
+        <RouterLink v-if="!session" class="button" :to="{ name: 'home' }">Me connecter</RouterLink>
+      </section>
+    </template>
 
     <section class="panel">
-      <h2>Comment faire</h2>
+      <h2>Si c'est bloqué</h2>
       <p>
-        Si tu as répondu non une fois, l'appli n'a plus le droit de te redemander : c'est à toi de
-        la débloquer, dans les réglages. Ça prend une minute.
+        Si tu as répondu non une fois, l'appli n'a plus le droit de te redemander. Il faut d'abord
+        la débloquer dans les réglages : ça prend une minute.
       </p>
 
       <details v-for="place in places" :key="place" :open="place === here">
@@ -67,16 +75,19 @@ const leave = () =>
               </span>
               à gauche de l'adresse, tout en haut.
             </li>
-            <li>Touche <b>Autorisations</b>, puis <b>Notifications</b>.</li>
-            <li>Choisis <b>Autoriser</b>.</li>
+            <li>
+              Touche <b>Autorisations</b>, puis <b>Réinitialiser les autorisations</b>. Si tu vois
+              <b>Notifications</b>, tu peux aussi choisir <b>Autoriser</b>.
+            </li>
             <li>Reviens ici, et touche <b>Activer sur cet appareil</b>.</li>
+            <li>Le navigateur te redemande. Réponds <b>Autoriser</b>.</li>
           </ol>
           <p>
             Tu ne trouves pas l'icône ? Passe par le menu <b>⋮</b> du navigateur, puis
             <b>Commandes du site</b> ou <b>Paramètres des sites</b>.
           </p>
           <p>
-            <strong>Toujours refusé ?</strong> Le téléphone bloque peut-être
+            <strong>Il ne te demande rien ?</strong> Le téléphone bloque
             {{ phoneBrowser }} lui-même. Ouvre les <b>Paramètres</b> du téléphone, puis
             <b>Notifications</b>, <b>Notifications des applis</b>, et active {{ phoneBrowser }}.
           </p>
@@ -124,8 +135,12 @@ const leave = () =>
       <h2>C'est activé, mais rien ne sonne</h2>
       <ul>
         <li>
-          Ton téléphone ne sonne pas pour ce qui se passe <b>sur lui</b>. Pour essayer, touche une
-          tâche depuis la tablette, ou depuis le téléphone d'un autre parent.
+          Touche <b>M'envoyer un essai</b>, en haut de cette page, puis ferme l'appli : la
+          notification doit arriver en quelques secondes.
+        </li>
+        <li>
+          Ton téléphone ne sonne pas pour ce qui se passe <b>sur lui</b> : il faut qu'un enfant
+          touche une tâche sur la tablette, ou sur le téléphone d'un autre parent.
         </li>
         <li>
           Il sonne pour la première chose. Les suivantes s'ajoutent en silence, sauf si un enfant

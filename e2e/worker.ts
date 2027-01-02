@@ -70,7 +70,7 @@ export async function startWorker(origin: string) {
 
 /**
  * Gives a page what a phone has, and a browser driven by a test does not: a way to receive messages. It refuses them while
- * `test:refused` is in its storage.
+ * `test:refused` is in its storage, and does not even ask while `test:silent` is.
  */
 export async function bePhone(page: Page): Promise<void> {
   const receiving = await keyPair('ECDH', ['deriveBits'])
@@ -103,7 +103,8 @@ export async function bePhone(page: Page): Promise<void> {
       Object.defineProperty(Notification, 'permission', {
         get: () => (localStorage.getItem('test:refused') ? 'denied' : 'default'),
       })
-      Notification.requestPermission = async () => 'granted'
+      Notification.requestPermission = async () =>
+        localStorage.getItem('test:silent') ? 'default' : 'granted'
     },
     { endpoint: ENDPOINT, keys },
   )
